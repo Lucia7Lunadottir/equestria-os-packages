@@ -266,7 +266,7 @@ class ThemeLook(unittest.TestCase):
     def test_missing_files_do_not_raise(self):
         self.assertEqual(look.active_id(), "")
         self.assertIsNone(look.setting_for("x", rgb.RgbSetting()))
-        self.assertEqual(len(look.watched_files()), 6)
+        self.assertEqual(len(look.watched_files()), 5 + len(rgb.KINDS))   # theme data + one settings file per device
 
 
 class Helper(unittest.TestCase):

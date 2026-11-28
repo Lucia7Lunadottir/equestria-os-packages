@@ -30,7 +30,7 @@ class AsusctlBackend(RgbBackend):
         return cls() if r.stdout.strip() == "active" else None
 
     def effects(self) -> tuple[Effect, ...]:
-        return EFFECTS
+        return tuple(e for e in EFFECTS if e.asusctl)
 
     @property
     def silent(self) -> bool:

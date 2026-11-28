@@ -48,6 +48,7 @@ EFFECTS: tuple[Effect, ...] = (
     Effect("pulse",         "kbd_backlight.effect_pulse",         10,   "pulse",         True,  False),
     Effect("comet",         "kbd_backlight.effect_comet",         11,   "comet",         True,  False),
     Effect("flash",         "kbd_backlight.effect_flash",         None, "flash",         True,  False),
+    Effect("reactive",      "kbd_backlight.effect_reactive",      None, "",              True,  False),   # mice: lights up on a click
 )
 EFFECTS_BY_ID = {e.id: e for e in EFFECTS}
 STATIC = EFFECTS_BY_ID["static"]
@@ -152,6 +153,17 @@ class RgbBackend(ABC):
     experimental: bool = False          # written from documentation, not yet tried on a real laptop of that kind
     firmware_save: bool = False         # can the look be written into the laptop's own memory (survives power-off)?
     can_unlock_direct_access: bool = False   # does the optional "no password" udev rule apply to this backend?
+    # Which device this backend drives: "keyboard" or "mouse" (each has its own page and settings, see KINDS).
+    device_kind: str = "keyboard"
+
+    @property
+    def display_name(self) -> str:
+        """Model name shown on the page."""
+        return ""
+
+    def uses_speed(self, effect: Effect) -> bool:
+        """Does the speed setting change anything for this effect on this device?"""
+        return effect.uses_speed
 
     @classmethod
     @abstractmethod

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""pg-kbd-preview — show a keyboard look right away, for the theme editor's preview.
+"""pg-kbd-preview — show a keyboard (and mouse) look right away, for the theme editor's preview.
 
     pg-kbd-preview --color #rrggbb [--rainbow]   show it
     pg-kbd-preview --accent #rrggbb [--rainbow]  same, for a character without a colour
@@ -21,7 +21,7 @@ import kbd_theme_look as look  # noqa: E402
 
 
 def restore_setting(controller: rgb.RgbController, available: set) -> rgb.RgbSetting | None:
-    """The theme's look when the keyboard follows the theme, else the page's own setting."""
+    """The theme's look when the device follows the theme, else its page's own setting."""
     own = controller.store.load()
     if own.follow_theme:
         char_id = look.active_id()
@@ -38,23 +38,22 @@ def main() -> int:
     parser.add_argument("--rainbow", action="store_true")
     parser.add_argument("--restore", action="store_true")
     args = parser.parse_args()
-
-    controller = rgb.RgbController()
-    if controller.backend is None or not controller.backend.silent:
-        return 0
-    available = {e.id for e in controller.backend.effects()}
-    if args.restore:
-        setting = restore_setting(controller, available)
-    elif args.color or args.accent:
-        try:
-            color = args.color or look.led_color(args.accent)
-        except ValueError:
-            return 1
-        setting = look.resolve(color, args.rainbow, controller.store.load(), available)
-    else:
+    if not (args.restore or args.color or args.accent):
         parser.error("give --color, --accent or --restore")
-    if setting is not None:
-        controller.apply(setting)
+
+    # Every lighting device that can be changed without a password: the keyboard, and the mouse.
+    for controller in rgb.controllers(silent_only=True):
+        available = {e.id for e in controller.backend.effects()}
+        if args.restore:
+            setting = restore_setting(controller, available)
+        else:
+            try:
+                color = args.color or look.led_color(args.accent)
+            except ValueError:
+                return 1
+            setting = look.resolve(color, args.rainbow, controller.store.load(), available)
+        if setting is not None:
+            controller.apply(setting)
     return 0
 
 

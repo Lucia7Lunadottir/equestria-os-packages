@@ -3,7 +3,7 @@
 
 Started through pkexec by the settings panel (one password prompt) and kept
 alive only while the page is open. It reads one JSON request per line on stdin
-and answers with one JSON line on stdout. It can do exactly two things:
+and answers with one JSON line on stdout. It can do exactly these things:
 
   {"op": "rgb", "cmd": 0|1, "mode": N, "r": 0-255, "g": 0-255, "b": 0-255, "speed": 0-2}
       write a colour/effect command to the kernel's kbd_rgb_mode file
@@ -14,7 +14,11 @@ and answers with one JSON line on stdout. It can do exactly two things:
       two names, the value is checked against the LED's own colour list and limits;
   {"op": "direct_access", "enable": true|false}
       install/remove the optional udev rule that lets the "wheel" group write
-      that file without a password.
+      those files (and the lighting channel of the ASUS mice below) without a password;
+  {"op": "aura_mouse", "node": "hidrawN", "mode": N, "r", "g", "b": 0-255, "speed": 0-2, "save": bool}
+      show a look on an ASUS Aura mouse: the node must be the lighting channel of a mouse listed in
+      asus_aura_mice.json (vendor 0b05, its product id and interface, usage page 0xFF01), the mode one of
+      that model's effects; the packets are built here, never taken from the caller.
 
 Every value is validated; nothing else on the system is touched and no value
 is ever passed to a shell.
@@ -24,6 +28,7 @@ import glob
 import json
 import os
 import re
+import select
 import subprocess
 import sys
 
@@ -39,6 +44,35 @@ RULE_PATH = "/etc/udev/rules.d/91-equestria-kbd-rgb.rules"
 ALLOWED_MODES = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11}
 ACCESS_GROUP = "wheel"
 
+HIDRAW_ROOT = "/sys/class/hidraw"
+DEV_ROOT = "/dev"
+HIDRAW_NAME = re.compile(r"^hidraw[0-9]{1,3}$")
+# ASUS Aura mice: which models exist and what each accepts. Installed with the settings app (root-owned);
+# when the helper runs from the sources, the copy next to it.
+_INSTALLED_TABLE = "/opt/equestria-os/equestria-os-settings/modules/kbd_lighting/asus_aura_mice.json"
+_BESIDE_TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "kbd_lighting",
+                             "asus_aura_mice.json")
+MICE_TABLE = _INSTALLED_TABLE if os.path.exists(_INSTALLED_TABLE) else _BESIDE_TABLE
+MOUSE_EFFECTS = {"static", "breathing", "spectrum", "wave", "reactive", "comet"}   # what the settings page can ask for
+MOUSE_ZONES = {"logo": 0, "all": 3}
+
+
+def _mice() -> dict:
+    try:
+        with open(MICE_TABLE, encoding="utf-8") as f:
+            data = json.load(f)
+        return {int(m["pid"], 16): m for m in data["mice"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def _mouse_rule() -> str:
+    pids = "|".join(sorted("%04x" % p for p in _mice()))
+    if not pids:
+        return ""
+    return ('SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0b05", ATTRS{idProduct}=="%s", '
+            'GROUP="%s", MODE="0660"\n') % (pids, ACCESS_GROUP)
+
 RULE_TEXT = (
     "# Installed by Equestria OS Settings (keyboard backlight page).\n"
     "# Lets members of the \"%(g)s\" group change the keyboard colour and effects\n"
@@ -47,6 +81,11 @@ RULE_TEXT = (
     "RUN+=\"/bin/sh -c 'for f in %(files)s; do [ -e /sys%%p/$$f ] && "
     "chgrp %(g)s /sys%%p/$$f && chmod g+w /sys%%p/$$f; done'\"\n"
 ) % {"g": ACCESS_GROUP, "files": " ".join(PERMISSION_FILES)}
+
+
+def rule_text() -> str:
+    """The keyboard line plus, when the mice table is there, the line for the ASUS mice' channels."""
+    return RULE_TEXT + _mouse_rule()
 
 
 def _led_file() -> str | None:
@@ -88,6 +127,49 @@ def _restore_default_permissions() -> None:
             if os.path.exists(path):
                 os.chown(path, 0, 0)
                 os.chmod(path, 0o200)
+    for name, _model in _mouse_nodes():
+        path = os.path.join(DEV_ROOT, name)
+        if os.path.exists(path):
+            os.chown(path, 0, 0)
+            os.chmod(path, 0o600)
+
+
+def _read(path: str, mode: str = "r"):
+    try:
+        with open(path, mode) as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def _mouse_model(name: str, mice: dict) -> dict | None:
+    """The table entry of the mouse whose lighting channel is /dev/<name>, else None."""
+    device = os.path.join(HIDRAW_ROOT, name, "device")
+    uevent = _read(os.path.join(device, "uevent")) or ""
+    hid_id = next((line.split("=", 1)[1] for line in uevent.splitlines() if line.startswith("HID_ID=")), "")
+    parts = hid_id.split(":")
+    try:
+        if len(parts) != 3 or parts[0] != "0003" or int(parts[1], 16) != 0x0B05:
+            return None
+        model = mice.get(int(parts[2], 16))
+        iface = (_read(os.path.join(device, "..", "bInterfaceNumber")) or "").strip()
+        if model is None or not iface or int(iface, 16) != int(model["interface"]):
+            return None
+    except ValueError:
+        return None
+    desc = _read(os.path.join(device, "report_descriptor"), "rb") or b""
+    return model if desc[:3] == b"\x06\x01\xff" else None
+
+
+def _mouse_nodes() -> list:
+    mice = _mice()
+    found = []
+    for path in sorted(glob.glob(os.path.join(HIDRAW_ROOT, "hidraw*"))):
+        name = os.path.basename(path)
+        model = _mouse_model(name, mice)
+        if model is not None:
+            found.append((name, model))
+    return found
 
 
 def _read_words(path: str) -> list[str]:
@@ -120,13 +202,45 @@ def handle_led_attr(req: dict) -> dict:
     return {"ok": True}
 
 
+def handle_aura_mouse(req: dict) -> dict:
+    node = req.get("node")
+    if not isinstance(node, str) or not HIDRAW_NAME.match(node):
+        raise ValueError("bad device name")
+    model = _mouse_model(node, _mice())
+    if model is None:
+        raise ValueError("not the lighting channel of a known ASUS mouse")
+    modes = list(model["modes"])
+    mode = _int_in(req, "mode", 0, len(modes) - 1)
+    if modes[mode] not in MOUSE_EFFECTS:
+        raise ValueError("unsupported mode")
+    r, g, b = (_int_in(req, k, 0, 255) for k in ("r", "g", "b"))
+    speed = _int_in(req, "speed", 0, 2)
+    save = req.get("save")
+    if not isinstance(save, bool):
+        raise ValueError("save must be true or false")
+    lo, hi = int(model["speed_min"]), int(model["speed_max"])
+    brightness = min(255, max(0, int(model["brightness_max"])))
+    update = bytes([0x51, 0x28, MOUSE_ZONES.get(model["zone"], 3), 0x00, mode, brightness, r, g, b,
+                    0x00, 0x00, min(255, max(0, round(lo + (hi - lo) * speed / 2)))])
+    packets = [update] + ([bytes([0x50, 0x03])] if save else [])
+    fd = os.open(os.path.join(DEV_ROOT, node), os.O_RDWR | os.O_NONBLOCK)
+    try:
+        for payload in packets:
+            os.write(fd, b"\x00" + payload.ljust(64, b"\x00"))
+            if select.select([fd], [], [], 0.05)[0]:   # the mouse answers each packet
+                os.read(fd, 65)
+    finally:
+        os.close(fd)
+    return {"ok": True}
+
+
 def handle_direct_access(req: dict) -> dict:
     enable = req.get("enable")
     if not isinstance(enable, bool):
         raise ValueError("enable must be true or false")
     if enable:
         with open(RULE_PATH, "w") as f:
-            f.write(RULE_TEXT)
+            f.write(rule_text())
     else:
         try:
             os.remove(RULE_PATH)
@@ -135,10 +249,12 @@ def handle_direct_access(req: dict) -> dict:
         _restore_default_permissions()
     subprocess.run(["udevadm", "control", "--reload-rules"], check=False)
     subprocess.run(["udevadm", "trigger", "--subsystem-match=leds", "--action=change"], check=False)
+    subprocess.run(["udevadm", "trigger", "--subsystem-match=hidraw", "--action=change"], check=False)
     return {"ok": True}
 
 
-HANDLERS = {"rgb": handle_rgb, "led_attr": handle_led_attr, "direct_access": handle_direct_access}
+HANDLERS = {"rgb": handle_rgb, "led_attr": handle_led_attr, "aura_mouse": handle_aura_mouse,
+            "direct_access": handle_direct_access}
 
 
 def serve() -> int:

@@ -55,17 +55,19 @@ def active_id() -> str:
 
 
 def watched_files() -> tuple:
-    """Changes when the character is switched, the themes' data is edited, or the page's own settings
-    (e.g. the virtual brightness) change."""
-    try:
-        settings_mtime = (rgb.config_dir() / "kbd-rgb.json").stat().st_mtime_ns
-    except OSError:
-        settings_mtime = 0
-    return STORE.signature() + (settings_mtime,)
+    """Changes when the character is switched, the themes' data is edited, or a lighting page's own settings
+    (e.g. the virtual brightness, the keyboard's or the mouse's) change."""
+    mtimes = []
+    for name in rgb.KINDS.values():
+        try:
+            mtimes.append((rgb.config_dir() / name).stat().st_mtime_ns)
+        except OSError:
+            mtimes.append(0)
+    return STORE.signature() + tuple(mtimes)
 
 
 def persist_to_keyboard(controller: rgb.RgbController, setting: rgb.RgbSetting) -> bool:
-    """Write the look into the keyboard's own memory unless it is already there.
+    """Write the look into the device's own memory (keyboard or mouse) unless it is already there.
 
     While the keyboard follows the theme, the user must not have to open the settings page just to make
     the new look survive switching off (and show on the sign-in screen): the theme service does it, once the

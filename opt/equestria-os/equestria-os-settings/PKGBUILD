@@ -1,7 +1,7 @@
 # Maintainer: Equestria OS Team
 
 pkgname=equestria-os-settings
-pkgver=1.10.0
+pkgver=1.11.0
 pkgrel=3
 pkgdesc="Unified settings panel for Equestria OS — all system tools in one place"
 arch=('any')
@@ -143,7 +143,7 @@ WRAPPER
         "$pkgdir/usr/share/doc/$pkgname/KEYBOARD-THEME-CONTRACT.md"
     # Keyboard lighting backends: one file per way of driving one kind of laptop (see KEYBOARD-BACKENDS.md).
     install -dm755 "$_lib/modules/kbd_lighting"
-    for f in "$startdir"/modules/kbd_lighting/*.py; do
+    for f in "$startdir"/modules/kbd_lighting/*.py "$startdir"/modules/kbd_lighting/*.json; do
         install -Dm644 "$f" "$_lib/modules/kbd_lighting/$(basename "$f")"
     done
     install -Dm644 "$startdir/KEYBOARD-BACKENDS.md" "$pkgdir/usr/share/doc/$pkgname/KEYBOARD-BACKENDS.md"

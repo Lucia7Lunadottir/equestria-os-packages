@@ -1,5 +1,11 @@
-"""Picks the backend for this laptop; the settings page, the theme service and the theme editor use only this."""
+"""Finds the lighting device of one kind (the keyboard, the mouse); the settings pages, the theme service and the
+theme editor use only this.
 
+Every kind has its own settings file and its own page: the keyboard is not the mouse's master, each one is
+coloured, animated and themed on its own. `controllers()` gives one controller per kind present on this computer.
+"""
+
+import glob
 import importlib
 import inspect
 import os
@@ -7,9 +13,13 @@ import pkgutil
 import time
 
 from .access import RULE_PATH, Access
-from .base import RgbBackend, RgbSetting, SettingsStore
+from .base import RgbBackend, RgbSetting, SettingsStore, config_dir
 
 _NOT_BACKENDS = {"base", "access", "controller"}
+HIDRAW_GLOB = "/sys/class/hidraw/hidraw*"
+
+# kind -> its settings file in ~/.config/equestria-os/
+KINDS = {"keyboard": "kbd-rgb.json", "mouse": "mouse-rgb.json"}
 
 
 def backend_classes() -> list[type[RgbBackend]]:
@@ -25,32 +35,51 @@ def backend_classes() -> list[type[RgbBackend]]:
     return sorted(found, key=lambda c: (c.priority, c.id))
 
 
+def hotplug_signature() -> tuple:
+    """Changes when a USB lighting device (a mouse) is plugged in or out."""
+    return tuple(sorted(glob.glob(HIDRAW_GLOB)))
+
+
 class RgbController:
-    def __init__(self, store: SettingsStore | None = None, access: Access | None = None):
-        self.store = store or SettingsStore()
+    backend: RgbBackend | None = None
+    silent_only: bool = False
+    kind: str = "keyboard"
+
+    def __init__(self, store: SettingsStore | None = None, access: Access | None = None,
+                 silent_only: bool = False, kind: str = "keyboard"):
+        """kind: which device this controller drives ("keyboard", "mouse"; see KINDS).
+        silent_only: a device that would ask for a password counts as absent (the theme service, the preview)."""
+        self.kind = kind
+        self.store = store or SettingsStore(config_dir() / KINDS.get(kind, f"{kind}-rgb.json"))
         self.access = access or Access()
         self.helper = self.access.helper          # the root helper (kept under its old name for the callers)
-        self.backend: RgbBackend | None = self._pick_backend()
+        self.silent_only = silent_only
+        self.refresh()
 
     def _pick_backend(self) -> RgbBackend | None:
         for cls in backend_classes():
+            if cls.device_kind != self.kind:
+                continue
             try:
                 backend = cls.detect(self.access)
             except Exception:       # a broken backend must never stop the others or the page
                 backend = None
-            if backend is not None:
-                return backend
+            if backend is not None:     # the first that fits is the device's way of talking (as before)
+                return backend if (backend.silent or not self.silent_only) else None
         return None
 
     def refresh(self) -> None:
-        """Re-detect (the udev rule may have been added or removed)."""
+        """Re-detect (the udev rule may have been added or removed, a mouse plugged in or out)."""
         self.backend = self._pick_backend()
 
     # -- direct (no password) access -----------------------------------------
 
-    @staticmethod
-    def direct_access_enabled() -> bool:
-        return os.path.exists(RULE_PATH)
+    def direct_access_enabled(self) -> bool:
+        """The rule is installed and really lets this device be changed without a password (a rule written by an
+        older version does not know the mice: then it shows as off, and ticking it again writes the current one)."""
+        if not os.path.exists(RULE_PATH):
+            return False
+        return self.backend is None or not self.backend.can_unlock_direct_access or self.backend.silent
 
     def set_direct_access(self, enable: bool) -> bool:
         ok = self.helper.set_direct_access(enable)
@@ -66,8 +95,8 @@ class RgbController:
     # -- applying -------------------------------------------------------------
 
     def resolve(self, setting: RgbSetting) -> RgbSetting:
-        """An effect this keyboard cannot draw is never swapped for another
-        animation: the keyboard just gets the plain colour (static)."""
+        """An effect this device cannot draw is never swapped for another
+        animation: the device just gets the plain colour (static)."""
         if self.backend is None:
             return setting
         if any(e.id == setting.effect for e in self.backend.effects()):
@@ -81,3 +110,11 @@ class RgbController:
 
     def close(self) -> None:
         self.access.close()
+
+
+def controllers(silent_only: bool = False, access: Access | None = None) -> list[RgbController]:
+    """One controller per kind of lighting device present on this computer (keyboard first), sharing one root
+    helper so that a password is asked at most once."""
+    access = access or Access()
+    found = [RgbController(access=access, silent_only=silent_only, kind=kind) for kind in KINDS]
+    return [c for c in found if c.backend is not None]

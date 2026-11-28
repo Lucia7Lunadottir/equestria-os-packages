@@ -15,4 +15,4 @@ from kbd_lighting.asus_wmi import KERNEL_VERIFIED, DirectChannel, KernelWmiBacke
 from kbd_lighting.asusctl import AsusctlBackend  # noqa: E402,F401
 from kbd_lighting.base import (EFFECTS, EFFECTS_BY_ID, Effect, RgbBackend, RgbSetting,  # noqa: E402,F401
                                SettingsStore, config_dir, firmware_look, parse_hex)
-from kbd_lighting.controller import RgbController, backend_classes  # noqa: E402,F401
+from kbd_lighting.controller import KINDS, RgbController, backend_classes, controllers, hotplug_signature  # noqa: E402,F401

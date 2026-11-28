@@ -1,19 +1,18 @@
 #!/usr/bin/python3
-"""pg-kbd-theme-sync — keyboard backlight follows the active character theme.
+"""pg-kbd-theme-sync — keyboard and mouse lighting follow the active character theme.
 
-Started as a user service from the keyboard-backlight page (switch "Follow the
-character theme"). It sets the keyboard to the active character's look at start,
-when the character changes, and whenever that character's settings are edited
-(e.g. the "Rainbow" tick in the theme editor) — see modules/kbd_theme_look.py for
-how a look is worked out.
+Started as a user service from the lighting pages (switch "Follow the character theme" on the keyboard page
+or on the mouse page). Each device follows only when its own page asked for it (follow_theme in its settings
+file); the service runs while at least one does. A device is set to the active character's look at start,
+when the character changes, and whenever that character's settings are edited (e.g. the "Rainbow" tick in the
+theme editor) — see modules/kbd_theme_look.py for how a look is worked out.
 
 The look is shown at once and, once it has stayed the same for a few seconds, also written into the
-keyboard's own memory, so it survives switching off and shows on the sign-in screen without the user ever
-opening the settings page.
+device's own memory, so it survives switching off and shows on the sign-in screen without the user ever
+opening the settings page. A mouse plugged in later is picked up within a few seconds.
 
-Needs a way to write without a password prompt (the "no password" udev access,
-or asusctl on ROG keyboards); without it the service exits. Plain Python
-standard library only — no Qt — to keep the memory footprint small.
+Only devices that can be changed without a password prompt are touched (the "no password" udev access,
+or asusctl on ROG keyboards). Plain Python standard library only — no Qt — to keep the memory footprint small.
 """
 
 import os
@@ -25,34 +24,67 @@ import kbd_rgb_backends as rgb  # noqa: E402
 import kbd_theme_look as look  # noqa: E402
 
 POLL_SECONDS = 2
-SETTLE_SECONDS = 6   # how long the look must stay unchanged before it is written into the keyboard's memory
+SETTLE_SECONDS = 6   # how long the look must stay unchanged before it is written into the device's memory
+
+
+class Follower:
+    """One device (keyboard or mouse) following the theme: what it shows and what is still to be saved."""
+
+    def __init__(self, controller: rgb.RgbController):
+        self.controller = controller
+        self.applied = None
+        self.pending = None          # shown on the device but not yet written into its memory
+        self.pending_since = 0.0
+
+    def update(self, char_id: str) -> bool:
+        """Show the character's look if this device follows the theme. False: try again next round."""
+        backend = self.controller.backend
+        own = self.controller.store.load()
+        if backend is None or not own.follow_theme or not char_id:
+            return True
+        setting = look.setting_for(char_id, own, {e.id for e in backend.effects()})
+        if setting is None or setting == self.applied:
+            return True
+        if not self.controller.apply(setting):
+            return False
+        self.applied = setting
+        self.pending, self.pending_since = setting, time.monotonic()
+        return True
+
+    def settle(self) -> None:
+        # Written into the memory only after the look stayed the same for SETTLE_SECONDS: switching
+        # through several characters in a row must not write the memory every time.
+        if self.pending is not None and time.monotonic() - self.pending_since >= SETTLE_SECONDS:
+            look.persist_to_keyboard(self.controller, self.pending)
+            self.pending = None
+
+
+def followers() -> list[Follower]:
+    access = rgb.Access()
+    return [Follower(rgb.RgbController(access=access, silent_only=True, kind=kind)) for kind in rgb.KINDS]
 
 
 def main() -> int:
-    controller = rgb.RgbController()
-    if controller.backend is None or not controller.backend.silent:
-        sys.stderr.write("pg-kbd-theme-sync: no password-free way to change the keyboard colour\n")
-        return 0
-    available = {e.id for e in controller.backend.effects()}
+    devices = followers()
     seen = None
-    applied = None
-    pending = None          # look shown on the keyboard but not yet written into its memory
-    pending_since = 0.0
+    plugged = rgb.hotplug_signature()
     while True:
+        now_plugged = rgb.hotplug_signature()
+        if now_plugged != plugged:      # a mouse plugged in or out: find it and show it the look again
+            plugged = now_plugged
+            for device in devices:
+                device.controller.refresh()
+                device.applied = None
+            seen = None
         signature = look.watched_files()
-        if signature != seen:   # character switched, its data edited, or the page's settings changed
+        if signature != seen:   # character switched, its data edited, or a page's settings changed
             char_id = look.active_id()
-            setting = look.setting_for(char_id, controller.store.load(), available) if char_id else None
-            if setting is None or setting == applied:
+            done = [device.update(char_id) for device in devices]
+            if all(done):       # on a failure, try again next round
                 seen = signature
-            elif controller.apply(setting):   # shown at once; on failure, try again next round
-                seen, applied = signature, setting
-                pending, pending_since = setting, time.monotonic()
-        # Written into the keyboard's memory only after the look stayed the same for SETTLE_SECONDS: switching
-        # through several characters in a row must not write the memory every time.
-        if pending is not None and signature == seen and time.monotonic() - pending_since >= SETTLE_SECONDS:
-            look.persist_to_keyboard(controller, pending)
-            pending = None
+        if signature == seen:
+            for device in devices:
+                device.settle()
         time.sleep(POLL_SECONDS)
 
 

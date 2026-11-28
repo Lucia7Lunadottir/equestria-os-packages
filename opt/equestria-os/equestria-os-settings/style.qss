@@ -255,6 +255,17 @@ QComboBox QAbstractItemView {
     outline: none;
     padding: 2px;
 }
+/* Пункты списка в теме. Действует на списки с QStyledItemDelegate (страницы подсветки клавиатуры и мыши):
+   у делегата по умолчанию (QItemDelegate) наведённый пункт рисует Breeze своим цветом, а не акцентом. */
+QComboBox QAbstractItemView::item {
+    min-height: 24px;
+    padding: 2px 6px;
+}
+QComboBox QAbstractItemView::item:hover,
+QComboBox QAbstractItemView::item:selected {
+    background-color: @accent%55@;
+    color: @text@;
+}
 
 QLineEdit {
     background-color: @surface0@;
