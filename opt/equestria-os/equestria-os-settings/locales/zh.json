@@ -540,7 +540,7 @@
   "kbd_backlight.save_state_auto": "主题会自动把效果写入键盘存储，无需点击“保存”",
   "kbd_backlight.experimental_note": "实验性功能：对这台笔记本的支持是根据文档编写的，尚未在所有型号上测试。仅提供静态颜色，且效果不会写入笔记本的存储。如果有问题，请告诉我们。",
   "mouse_backlight.device_title": "鼠标",
-  "mouse_backlight.device_hint": "支持带 Aura 灯光的有线和无线华硕鼠标(TUF Gaming、ROG)。如果刚刚连接鼠标,请点击“重新搜索”。",
+  "mouse_backlight.device_hint": "支持多个品牌(ASUS, Logitech, Razer, SteelSeries, Corsair, HyperX, Roccat, Cooler Master, Bloody, Redragon 等)的灯光可控鼠标,以及任何支持 HID LampArray 标准的设备。如果刚刚连接鼠标,请点击“重新搜索”。",
   "mouse_backlight.btn_rescan": "重新搜索",
   "mouse_backlight.none_found": "未找到灯光可控的鼠标。",
   "mouse_backlight.color_hint": "鼠标灯光的颜色和动画。效果由鼠标自身播放,因此不占用内存和处理器。可用效果取决于型号。密码只询问一次,在离开此页面前一直有效。",

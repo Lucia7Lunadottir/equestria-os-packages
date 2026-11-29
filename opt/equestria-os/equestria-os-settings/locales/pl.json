@@ -540,7 +540,7 @@
   "kbd_backlight.save_state_auto": "Motyw sam zapisuje wygląd w pamięci klawiatury — nie trzeba klikać „Zapisz”",
   "kbd_backlight.experimental_note": "Eksperymentalne: obsługa tego laptopa powstała na podstawie dokumentacji i nie była sprawdzona na każdym modelu. Dostępny jest tylko stały kolor, a wygląd nie jest zapisywany w pamięci laptopa. Jeśli coś nie działa, dajcie nam znać.",
   "mouse_backlight.device_title": "Mysz",
-  "mouse_backlight.device_hint": "Obsługiwane są przewodowe i bezprzewodowe myszy ASUS z podświetleniem Aura (TUF Gaming, ROG). Jeśli mysz została właśnie podłączona, naciśnij „Szukaj ponownie”.",
+  "mouse_backlight.device_hint": "Obsługiwane są myszy ze sterowanym podświetleniem wielu marek (ASUS, Logitech, Razer, SteelSeries, Corsair, HyperX, Roccat, Cooler Master, Bloody, Redragon i inne) oraz wszystkie urządzenia ze standardem HID LampArray. Jeśli mysz została właśnie podłączona, naciśnij „Szukaj ponownie”.",
   "mouse_backlight.btn_rescan": "Szukaj ponownie",
   "mouse_backlight.none_found": "Nie znaleziono myszy ze sterowanym podświetleniem.",
   "mouse_backlight.color_hint": "Kolor i animacja podświetlenia myszy. Efekty odtwarza sama mysz, więc nie zajmują pamięci ani procesora. Dostępne efekty zależą od modelu. Hasło jest pytane raz i obowiązuje, dopóki nie opuścisz tej strony.",

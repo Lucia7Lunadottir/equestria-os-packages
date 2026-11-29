@@ -540,7 +540,7 @@
   "kbd_backlight.save_state_auto": "主題會自動把效果寫入鍵盤記憶體，無需按「儲存」",
   "kbd_backlight.experimental_note": "實驗性功能：對這台筆記型電腦的支援是依文件撰寫，尚未在所有型號上測試。僅提供靜態顏色，且效果不會寫入筆記型電腦的記憶體。若有問題，請告訴我們。",
   "mouse_backlight.device_title": "滑鼠",
-  "mouse_backlight.device_hint": "支援具 Aura 燈光的有線與無線華碩滑鼠(TUF Gaming、ROG)。如果剛剛連接滑鼠,請按「重新搜尋」。",
+  "mouse_backlight.device_hint": "支援多個品牌(ASUS, Logitech, Razer, SteelSeries, Corsair, HyperX, Roccat, Cooler Master, Bloody, Redragon 等)的燈光可控制滑鼠,以及任何支援 HID LampArray 標準的裝置。如果剛剛連接滑鼠,請按「重新搜尋」。",
   "mouse_backlight.btn_rescan": "重新搜尋",
   "mouse_backlight.none_found": "找不到燈光可控制的滑鼠。",
   "mouse_backlight.color_hint": "滑鼠燈光的顏色與動畫。效果由滑鼠本身播放,因此不佔用記憶體與處理器。可用效果取決於型號。密碼只詢問一次,在離開此頁面前一直有效。",

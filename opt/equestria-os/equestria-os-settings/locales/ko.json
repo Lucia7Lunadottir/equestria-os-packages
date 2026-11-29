@@ -540,7 +540,7 @@
   "kbd_backlight.save_state_auto": "테마가 키보드 메모리에 자동으로 기록합니다. '저장'을 누를 필요가 없습니다",
   "kbd_backlight.experimental_note": "실험적 기능: 이 노트북 지원은 문서를 바탕으로 작성되었으며 모든 모델에서 시험되지는 않았습니다. 단색만 사용할 수 있고 설정은 노트북 메모리에 저장되지 않습니다. 작동하지 않으면 알려 주세요.",
   "mouse_backlight.device_title": "마우스",
-  "mouse_backlight.device_hint": "Aura 조명이 있는 유선 및 무선 ASUS 마우스(TUF Gaming, ROG)를 지원합니다. 마우스를 방금 연결했다면 \"다시 찾기\"를 누르세요.",
+  "mouse_backlight.device_hint": "여러 브랜드(ASUS, Logitech, Razer, SteelSeries, Corsair, HyperX, Roccat, Cooler Master, Bloody, Redragon 등)의 조명 제어 마우스와 HID LampArray 표준을 지원하는 모든 장치를 지원합니다. 마우스를 방금 연결했다면 \"다시 찾기\"를 누르세요.",
   "mouse_backlight.btn_rescan": "다시 찾기",
   "mouse_backlight.none_found": "조명을 제어할 수 있는 마우스를 찾지 못했습니다.",
   "mouse_backlight.color_hint": "마우스 조명의 색상과 애니메이션입니다. 효과는 마우스가 직접 재생하므로 메모리나 CPU를 사용하지 않습니다. 사용할 수 있는 효과는 모델에 따라 다릅니다. 암호는 한 번 묻고 이 페이지를 떠날 때까지 유효합니다.",

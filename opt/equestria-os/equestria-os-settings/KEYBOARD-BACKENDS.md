@@ -91,13 +91,29 @@ modules/kbd_lighting/
 `backend.uses_speed(effect)` говорит, влияет ли скорость (у мышей — только волна, и не у всех моделей);
 страница прячет строку «Скорость», если у устройства она ни на что не влияет.
 
-`asus_aura_mouse.py` — мыши ASUS Aura по USB (протокол из OpenRGB, `AsusAuraMouseController`):
-`51 28 <зона> 00 <режим> <яркость> R G B 00 00 <скорость>`, затем `50 03` — запомнить в мыши.
-Пакет — 64-байтный HID-отчёт (id 0) в канал с usage page 0xFF01. Номер режима — позиция эффекта в списке
-модели. Таблица моделей — `asus_aura_mice.json` (37 штук, из OpenRGB); проверена вживую только
-TUF Gaming M3 Gen II (`0b05:1a9b`), остальные помечены экспериментальными. Правило udev без пароля
-добавляет строку для `hidraw` этих моделей (группа wheel, 0660); помощник root (`op: aura_mouse`)
-собирает пакеты сам и принимает только канал мыши из таблицы и её эффекты.
+### USB/Bluetooth-устройства: `hid.py` + `hid_lighting.py` + `hid_devices/` (с 29.11.2026)
+
+* `hid.py` — доступ к `/dev/hidrawN` без знания брендов: `HidInfo` (VID/PID, интерфейс USB, коллекции верхнего
+  уровня и номера отчётов из дескриптора), `HidIO` (output/feature отчёты, чтение), `open_node()` — единая точка
+  открытия (тесты подменяют её записывающей заглушкой).
+* `hid_devices/base.py` — `LightingDevice` (одно устройство: эффекты, `send(io, look, save)`) и `TableDevice`
+  (семейство с таблицей моделей `Match`: VID, PID, интерфейс, usage page/usage — те же правила, что у
+  `REGISTER_HID_DETECTOR_*` в OpenRGB). Один файл — одно семейство протоколов, реестр (`registry.py`) находит их сам.
+* `hid_lighting.py` — бэкенды страниц: `HidMouseBackend` (страница мыши) и `HidKeyboardBackend` (отдельная
+  клавиатура; ноутбучная идёт первой).
+* Помощник root (`op: hid_apply`) сам находит устройство на узле через тот же реестр и запускает тот же код
+  протокола; правило udev строится из `registry.usb_ids()` (строка на производителя).
+
+Протоколы (из OpenRGB 1.1, GPL-2.0), всё «экспериментально», кроме проверенной вживую ASUS TUF M3 Gen II:
+HID LampArray (стандарт, любой бренд, только статичный цвет), ASUS Aura (+ первое поколение: Strix Evolve, Spatha),
+Logitech (Lightsync G203/G303/G403/G Pro, G203 Lightsync, G600, и HID++ 2.0 с функциями 0x8070/0x8071 —
+устройство опрашивается само), Razer (61 модель, типы матриц extended/standard/linear/custom), SteelSeries
+(Rival 100…710, Rival 3/5, Sensei, Aerox 3/5/9), Corsair (первый протокол и V2), HyperX Pulsefire, Roccat,
+Cooler Master, Sinowealth (Glorious Model O/D, ZET Fury Pro, Genesis Xenon 200), Bloody, Redragon, Areson (ZET, M914),
+EVGA, AOC, Instant, Laview (Glorious Model I), Gigabyte Aorus, N5312A, NZXT, Holtek, Lenovo Legion M300, Patriot,
+Lexip, Tecknet, Trust, Cougar. Не перенесены: Roccat Kone XP (подсветка — часть целого профиля), ASUS Strix Claw
+(нет цвета), коврики, приёмник Corsair Slipstream. Тесты: `tests/test_hid_devices.py` — общий тест прогоняет
+каждую модель каждой таблицы по всем эффектам и скоростям.
 
 Не подходят: клавиатура Dexp Hellfire GK-100 (`0e6a:1620`, Megawin) — OpenRGB её не знает, протокол
 надо снимать с фирменной программы под Windows (usbmon); канал у неё — отчёт id 7, 7 байт.

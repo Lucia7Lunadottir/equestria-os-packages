@@ -540,7 +540,7 @@
   "kbd_backlight.save_state_auto": "Das Thema schreibt das Aussehen selbst in den Speicher der Tastatur — „Speichern“ ist nicht nötig",
   "kbd_backlight.experimental_note": "Experimentell: Die Unterstützung für diesen Laptop wurde nach der Dokumentation geschrieben und nicht an jedem Modell erprobt. Es gibt nur eine statische Farbe, und das Aussehen wird nicht im Speicher des Laptops abgelegt. Wenn etwas nicht funktioniert, sagen Sie es uns bitte.",
   "mouse_backlight.device_title": "Maus",
-  "mouse_backlight.device_hint": "Unterstützt werden kabelgebundene und kabellose ASUS-Mäuse mit Aura-Beleuchtung (TUF Gaming, ROG). Wenn Sie die Maus gerade angeschlossen haben, klicken Sie auf „Erneut suchen“.",
+  "mouse_backlight.device_hint": "Unterstützt werden Mäuse mit steuerbarer Beleuchtung vieler Marken (ASUS, Logitech, Razer, SteelSeries, Corsair, HyperX, Roccat, Cooler Master, Bloody, Redragon und weitere) sowie alle Geräte mit dem Standard HID LampArray. Wenn Sie die Maus gerade angeschlossen haben, klicken Sie auf „Erneut suchen“.",
   "mouse_backlight.btn_rescan": "Erneut suchen",
   "mouse_backlight.none_found": "Keine Maus mit steuerbarer Beleuchtung gefunden.",
   "mouse_backlight.color_hint": "Farbe und Animation der Mausbeleuchtung. Die Effekte spielt die Maus selbst ab, sie belegen also weder Speicher noch Prozessor. Welche Effekte es gibt, hängt vom Modell ab. Das Passwort wird einmal abgefragt und gilt, bis Sie diese Seite verlassen.",

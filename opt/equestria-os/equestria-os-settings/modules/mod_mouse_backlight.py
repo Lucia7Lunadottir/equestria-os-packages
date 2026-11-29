@@ -1,4 +1,4 @@
-"""Mouse Backlight module — colour and effects of a mouse with controllable lighting (ASUS Aura mice).
+"""Mouse Backlight module — colour and effects of a mouse with controllable lighting (any supported brand).
 
   1. The mouse      — which model was found; "search again" after plugging one in.
   2. Colour & effects — the same card as on the keyboard page (lighting_ui.ColorEffectsCard), with the mouse's own
@@ -7,7 +7,8 @@
   3. Password & theme — "change without a password" (the same udev rule as the keyboard's) and following the
                         character theme — by its own switch, the keyboard may follow or not.
 
-Hardware access: modules/kbd_lighting/asus_aura_mouse.py (one backend file, see KEYBOARD-BACKENDS.md).
+Hardware access: modules/kbd_lighting/hid_lighting.py + hid_devices/ (one file per protocol family, see
+KEYBOARD-BACKENDS.md).
 """
 
 import os

@@ -540,7 +540,7 @@
   "kbd_backlight.save_state_auto": "Le thème enregistre lui-même l'aspect dans la mémoire du clavier — inutile d'appuyer sur « Enregistrer »",
   "kbd_backlight.experimental_note": "Expérimental : la prise en charge de cet ordinateur a été écrite d'après la documentation et n'a pas été essayée sur tous les modèles. Seule une couleur fixe est disponible, et l'aspect n'est pas enregistré dans la mémoire de l'ordinateur. Si quelque chose ne marche pas, dites-le-nous.",
   "mouse_backlight.device_title": "Souris",
-  "mouse_backlight.device_hint": "Les souris ASUS filaires et sans fil avec éclairage Aura (TUF Gaming, ROG) sont prises en charge. Si vous venez de brancher la souris, cliquez sur « Rechercher à nouveau ».",
+  "mouse_backlight.device_hint": "Les souris à éclairage réglable de nombreuses marques (ASUS, Logitech, Razer, SteelSeries, Corsair, HyperX, Roccat, Cooler Master, Bloody, Redragon et d’autres) et tout appareil compatible avec la norme HID LampArray sont pris en charge. Si vous venez de brancher la souris, cliquez sur « Rechercher à nouveau ».",
   "mouse_backlight.btn_rescan": "Rechercher à nouveau",
   "mouse_backlight.none_found": "Aucune souris à éclairage réglable n’a été trouvée.",
   "mouse_backlight.color_hint": "Couleur et animation de l’éclairage de la souris. Les effets sont joués par la souris elle-même, ils n’utilisent donc ni mémoire ni processeur. Les effets disponibles dépendent du modèle. Le mot de passe est demandé une fois et reste valable jusqu’à ce que vous quittiez cette page.",

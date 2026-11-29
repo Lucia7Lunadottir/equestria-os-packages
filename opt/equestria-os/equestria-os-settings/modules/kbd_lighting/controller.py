@@ -15,7 +15,7 @@ import time
 from .access import RULE_PATH, Access
 from .base import RgbBackend, RgbSetting, SettingsStore, config_dir
 
-_NOT_BACKENDS = {"base", "access", "controller"}
+_NOT_BACKENDS = {"base", "access", "controller", "hid", "hid_devices"}   # helpers, not backends
 HIDRAW_GLOB = "/sys/class/hidraw/hidraw*"
 
 # kind -> its settings file in ~/.config/equestria-os/
@@ -31,7 +31,8 @@ def backend_classes() -> list[type[RgbBackend]]:
             continue
         module = importlib.import_module(f"{__package__}.{info.name}")
         found += [c for _, c in inspect.getmembers(module, inspect.isclass)
-                  if issubclass(c, RgbBackend) and c is not RgbBackend and c.__module__ == module.__name__]
+                  if issubclass(c, RgbBackend) and c is not RgbBackend and c.__module__ == module.__name__
+                  and c.id]          # a shared base class (no id of its own) is not a backend
     return sorted(found, key=lambda c: (c.priority, c.id))
 
 

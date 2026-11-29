@@ -540,7 +540,7 @@
   "kbd_backlight.save_state_auto": "El tema guarda el aspecto en la memoria del teclado por sí solo: no hace falta pulsar «Guardar»",
   "kbd_backlight.experimental_note": "Experimental: la compatibilidad con este portátil se escribió a partir de la documentación y no se ha probado en todos los modelos. Solo hay color estático y el aspecto no se guarda en la memoria del portátil. Si algo no funciona, avísanos.",
   "mouse_backlight.device_title": "Ratón",
-  "mouse_backlight.device_hint": "Se admiten ratones ASUS con cable e inalámbricos con iluminación Aura (TUF Gaming, ROG). Si acaba de conectar el ratón, pulse «Buscar de nuevo».",
+  "mouse_backlight.device_hint": "Se admiten ratones con iluminación controlable de muchas marcas (ASUS, Logitech, Razer, SteelSeries, Corsair, HyperX, Roccat, Cooler Master, Bloody, Redragon y otras) y cualquier dispositivo con el estándar HID LampArray. Si acaba de conectar el ratón, pulse «Buscar de nuevo».",
   "mouse_backlight.btn_rescan": "Buscar de nuevo",
   "mouse_backlight.none_found": "No se ha encontrado ningún ratón con iluminación controlable.",
   "mouse_backlight.color_hint": "Color y animación de la luz del ratón. Los efectos los reproduce el propio ratón, así que no usan memoria ni procesador. Los efectos disponibles dependen del modelo. La contraseña se pide una vez y vale hasta que salga de esta página.",

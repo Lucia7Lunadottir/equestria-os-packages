@@ -14,11 +14,14 @@ and answers with one JSON line on stdout. It can do exactly these things:
       two names, the value is checked against the LED's own colour list and limits;
   {"op": "direct_access", "enable": true|false}
       install/remove the optional udev rule that lets the "wheel" group write
-      those files (and the lighting channel of the ASUS mice below) without a password;
-  {"op": "aura_mouse", "node": "hidrawN", "mode": N, "r", "g", "b": 0-255, "speed": 0-2, "save": bool}
-      show a look on an ASUS Aura mouse: the node must be the lighting channel of a mouse listed in
-      asus_aura_mice.json (vendor 0b05, its product id and interface, usage page 0xFF01), the mode one of
-      that model's effects; the packets are built here, never taken from the caller.
+      those files (and the channels of the USB lighting devices below) without a password;
+  {"op": "hid_apply", "node": "hidrawN", "kind": "mouse"|"keyboard", "effect": "<id>", "r", "g", "b": 0-255,
+   "speed": 0-2, "save": bool}
+      show a look on a USB/Bluetooth lighting device (a mouse, a separate keyboard): the helper finds by itself
+      which device is on that node (modules/kbd_lighting/hid_devices — the same protocol code the settings page
+      runs, installed with the package and owned by root) and refuses a node that is not the lighting channel of
+      a known device of that kind, or an effect that device does not have; the packets are built by that code,
+      never taken from the caller.
 
 Every value is validated; nothing else on the system is touched and no value
 is ever passed to a shell.
@@ -28,7 +31,6 @@ import glob
 import json
 import os
 import re
-import select
 import subprocess
 import sys
 
@@ -44,34 +46,36 @@ RULE_PATH = "/etc/udev/rules.d/91-equestria-kbd-rgb.rules"
 ALLOWED_MODES = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11}
 ACCESS_GROUP = "wheel"
 
-HIDRAW_ROOT = "/sys/class/hidraw"
-DEV_ROOT = "/dev"
 HIDRAW_NAME = re.compile(r"^hidraw[0-9]{1,3}$")
-# ASUS Aura mice: which models exist and what each accepts. Installed with the settings app (root-owned);
-# when the helper runs from the sources, the copy next to it.
-_INSTALLED_TABLE = "/opt/equestria-os/equestria-os-settings/modules/kbd_lighting/asus_aura_mice.json"
-_BESIDE_TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules", "kbd_lighting",
-                             "asus_aura_mice.json")
-MICE_TABLE = _INSTALLED_TABLE if os.path.exists(_INSTALLED_TABLE) else _BESIDE_TABLE
-MOUSE_EFFECTS = {"static", "breathing", "spectrum", "wave", "reactive", "comet"}   # what the settings page can ask for
-MOUSE_ZONES = {"logo": 0, "all": 3}
+# The settings app's modules: installed with the package (root-owned); when the helper runs from the sources,
+# the folder next to it.
+_INSTALLED_MODULES = "/opt/equestria-os/equestria-os-settings/modules"
+_BESIDE_MODULES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "modules")
+MODULES_DIR = _INSTALLED_MODULES if os.path.isdir(_INSTALLED_MODULES) else _BESIDE_MODULES
 
 
-def _mice() -> dict:
+def _hid():
+    """The lighting device code (kbd_lighting.hid, .hid_devices.registry), imported on first use."""
+    if MODULES_DIR not in sys.path:
+        sys.path.insert(0, MODULES_DIR)
+    from kbd_lighting import hid
+    from kbd_lighting.hid_devices import base as devices_base, registry
+    return hid, registry, devices_base
+
+
+def _device_rule() -> str:
+    """One line per vendor: the hidraw nodes of every known USB lighting device."""
     try:
-        with open(MICE_TABLE, encoding="utf-8") as f:
-            data = json.load(f)
-        return {int(m["pid"], 16): m for m in data["mice"]}
-    except (OSError, ValueError, KeyError, TypeError):
-        return {}
-
-
-def _mouse_rule() -> str:
-    pids = "|".join(sorted("%04x" % p for p in _mice()))
-    if not pids:
+        _h, registry, _b = _hid()
+        ids = registry.usb_ids()
+    except Exception:   # a broken module must not stop the keyboard rule
         return ""
-    return ('SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0b05", ATTRS{idProduct}=="%s", '
-            'GROUP="%s", MODE="0660"\n') % (pids, ACCESS_GROUP)
+    by_vendor: dict[int, list[int]] = {}
+    for vendor, product in ids:
+        by_vendor.setdefault(vendor, []).append(product)
+    return "".join('SUBSYSTEM=="hidraw", ATTRS{idVendor}=="%04x", ATTRS{idProduct}=="%s", GROUP="%s", MODE="0660"\n'
+                   % (vendor, "|".join("%04x" % p for p in sorted(products)), ACCESS_GROUP)
+                   for vendor, products in sorted(by_vendor.items()))
 
 RULE_TEXT = (
     "# Installed by Equestria OS Settings (keyboard backlight page).\n"
@@ -84,8 +88,8 @@ RULE_TEXT = (
 
 
 def rule_text() -> str:
-    """The keyboard line plus, when the mice table is there, the line for the ASUS mice' channels."""
-    return RULE_TEXT + _mouse_rule()
+    """The laptop keyboard line plus the lines for the USB lighting devices (mice, separate keyboards)."""
+    return RULE_TEXT + _device_rule()
 
 
 def _led_file() -> str | None:
@@ -127,49 +131,16 @@ def _restore_default_permissions() -> None:
             if os.path.exists(path):
                 os.chown(path, 0, 0)
                 os.chmod(path, 0o200)
-    for name, _model in _mouse_nodes():
-        path = os.path.join(DEV_ROOT, name)
-        if os.path.exists(path):
-            os.chown(path, 0, 0)
-            os.chmod(path, 0o600)
-
-
-def _read(path: str, mode: str = "r"):
     try:
-        with open(path, mode) as f:
-            return f.read()
-    except OSError:
-        return None
-
-
-def _mouse_model(name: str, mice: dict) -> dict | None:
-    """The table entry of the mouse whose lighting channel is /dev/<name>, else None."""
-    device = os.path.join(HIDRAW_ROOT, name, "device")
-    uevent = _read(os.path.join(device, "uevent")) or ""
-    hid_id = next((line.split("=", 1)[1] for line in uevent.splitlines() if line.startswith("HID_ID=")), "")
-    parts = hid_id.split(":")
-    try:
-        if len(parts) != 3 or parts[0] != "0003" or int(parts[1], 16) != 0x0B05:
-            return None
-        model = mice.get(int(parts[2], 16))
-        iface = (_read(os.path.join(device, "..", "bInterfaceNumber")) or "").strip()
-        if model is None or not iface or int(iface, 16) != int(model["interface"]):
-            return None
-    except ValueError:
-        return None
-    desc = _read(os.path.join(device, "report_descriptor"), "rb") or b""
-    return model if desc[:3] == b"\x06\x01\xff" else None
-
-
-def _mouse_nodes() -> list:
-    mice = _mice()
-    found = []
-    for path in sorted(glob.glob(os.path.join(HIDRAW_ROOT, "hidraw*"))):
-        name = os.path.basename(path)
-        model = _mouse_model(name, mice)
-        if model is not None:
-            found.append((name, model))
-    return found
+        hid, registry, _b = _hid()
+        ids = set(registry.usb_ids())
+        nodes = [n for n in hid.all_nodes() if (n.vendor, n.product) in ids]
+    except Exception:
+        nodes = []
+    for node in nodes:
+        if os.path.exists(node.dev_path):
+            os.chown(node.dev_path, 0, 0)
+            os.chmod(node.dev_path, 0o600)
 
 
 def _read_words(path: str) -> list[str]:
@@ -202,35 +173,26 @@ def handle_led_attr(req: dict) -> dict:
     return {"ok": True}
 
 
-def handle_aura_mouse(req: dict) -> dict:
-    node = req.get("node")
+def handle_hid_apply(req: dict) -> dict:
+    node, kind, effect = req.get("node"), req.get("kind"), req.get("effect")
     if not isinstance(node, str) or not HIDRAW_NAME.match(node):
         raise ValueError("bad device name")
-    model = _mouse_model(node, _mice())
-    if model is None:
-        raise ValueError("not the lighting channel of a known ASUS mouse")
-    modes = list(model["modes"])
-    mode = _int_in(req, "mode", 0, len(modes) - 1)
-    if modes[mode] not in MOUSE_EFFECTS:
-        raise ValueError("unsupported mode")
+    hid, registry, devices_base = _hid()
+    if kind not in devices_base.KINDS:
+        raise ValueError("bad device kind")
+    device = registry.device_at(node)
+    if device is None or device.kind != kind:
+        raise ValueError("not the lighting channel of a known device of that kind")
+    if not isinstance(effect, str) or effect not in device.effects():
+        raise ValueError("this device has no such effect")
     r, g, b = (_int_in(req, k, 0, 255) for k in ("r", "g", "b"))
     speed = _int_in(req, "speed", 0, 2)
     save = req.get("save")
     if not isinstance(save, bool):
         raise ValueError("save must be true or false")
-    lo, hi = int(model["speed_min"]), int(model["speed_max"])
-    brightness = min(255, max(0, int(model["brightness_max"])))
-    update = bytes([0x51, 0x28, MOUSE_ZONES.get(model["zone"], 3), 0x00, mode, brightness, r, g, b,
-                    0x00, 0x00, min(255, max(0, round(lo + (hi - lo) * speed / 2)))])
-    packets = [update] + ([bytes([0x50, 0x03])] if save else [])
-    fd = os.open(os.path.join(DEV_ROOT, node), os.O_RDWR | os.O_NONBLOCK)
-    try:
-        for payload in packets:
-            os.write(fd, b"\x00" + payload.ljust(64, b"\x00"))
-            if select.select([fd], [], [], 0.05)[0]:   # the mouse answers each packet
-                os.read(fd, 65)
-    finally:
-        os.close(fd)
+    look = devices_base.Look(effect, (r, g, b), speed)
+    with hid.open_node(device.info.dev_path) as io:
+        device.send(io, look, save and device.firmware_save)
     return {"ok": True}
 
 
@@ -253,7 +215,7 @@ def handle_direct_access(req: dict) -> dict:
     return {"ok": True}
 
 
-HANDLERS = {"rgb": handle_rgb, "led_attr": handle_led_attr, "aura_mouse": handle_aura_mouse,
+HANDLERS = {"rgb": handle_rgb, "led_attr": handle_led_attr, "hid_apply": handle_hid_apply,
             "direct_access": handle_direct_access}
 
 
@@ -268,7 +230,7 @@ def serve() -> int:
             if handler is None:
                 raise ValueError("unknown operation")
             reply = handler(req)
-        except (ValueError, OSError, subprocess.SubprocessError) as e:
+        except Exception as e:   # noqa: BLE001 — a bad request or a device protocol error must not end the helper
             reply = {"ok": False, "error": str(e)}
         sys.stdout.write(json.dumps(reply) + "\n")
         sys.stdout.flush()

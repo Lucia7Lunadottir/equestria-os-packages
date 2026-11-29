@@ -540,7 +540,7 @@
   "kbd_backlight.save_state_auto": "The theme saves the look into the keyboard’s memory by itself — no need to press “Save”",
   "kbd_backlight.experimental_note": "Experimental: support for this laptop was written from documentation and has not been tried on every model. Only a static color is available, and the look is not written into the laptop’s memory. If something does not work, please tell us.",
   "mouse_backlight.device_title": "Mouse",
-  "mouse_backlight.device_hint": "Wired and wireless ASUS mice with Aura lighting (TUF Gaming, ROG) are supported. If you have just plugged the mouse in, press “Search again”.",
+  "mouse_backlight.device_hint": "Mice with controllable lighting from many brands (ASUS, Logitech, Razer, SteelSeries, Corsair, HyperX, Roccat, Cooler Master, Bloody, Redragon and others) and any device with the HID LampArray standard are supported. If you have just plugged the mouse in, press “Search again”.",
   "mouse_backlight.btn_rescan": "Search again",
   "mouse_backlight.none_found": "No mouse with controllable lighting was found.",
   "mouse_backlight.color_hint": "Color and animation of the mouse light. Effects are played by the mouse itself, so they use no memory or CPU. The set of effects depends on the model. The password is asked once and is valid until you leave this page.",

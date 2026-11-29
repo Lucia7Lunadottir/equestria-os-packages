@@ -540,7 +540,7 @@
   "kbd_backlight.save_state_auto": "O tema grava o visual na memória do teclado sozinho — não é preciso clicar em «Salvar»",
   "kbd_backlight.experimental_note": "Experimental: o suporte a este notebook foi escrito a partir da documentação e não foi testado em todos os modelos. Só há cor estática, e o visual não é gravado na memória do notebook. Se algo não funcionar, avise-nos.",
   "mouse_backlight.device_title": "Mouse",
-  "mouse_backlight.device_hint": "São suportados mouses ASUS com fio e sem fio com iluminação Aura (TUF Gaming, ROG). Se acabou de conectar o mouse, clique em “Procurar novamente”.",
+  "mouse_backlight.device_hint": "São suportados mouses com iluminação controlável de muitas marcas (ASUS, Logitech, Razer, SteelSeries, Corsair, HyperX, Roccat, Cooler Master, Bloody, Redragon e outras) e qualquer dispositivo com o padrão HID LampArray. Se acabou de conectar o mouse, clique em “Procurar novamente”.",
   "mouse_backlight.btn_rescan": "Procurar novamente",
   "mouse_backlight.none_found": "Nenhum mouse com iluminação controlável foi encontrado.",
   "mouse_backlight.color_hint": "Cor e animação da luz do mouse. Os efeitos são reproduzidos pelo próprio mouse, por isso não usam memória nem processador. Os efeitos disponíveis dependem do modelo. A senha é pedida uma vez e vale até você sair desta página.",

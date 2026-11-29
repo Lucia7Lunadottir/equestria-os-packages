@@ -1,8 +1,8 @@
 # Maintainer: Equestria OS Team
 
 pkgname=equestria-os-settings
-pkgver=1.11.0
-pkgrel=3
+pkgver=1.12.0
+pkgrel=1
 pkgdesc="Unified settings panel for Equestria OS — all system tools in one place"
 arch=('any')
 url="https://github.com/Lucia7Lunadottir"
@@ -143,8 +143,13 @@ WRAPPER
         "$pkgdir/usr/share/doc/$pkgname/KEYBOARD-THEME-CONTRACT.md"
     # Keyboard lighting backends: one file per way of driving one kind of laptop (see KEYBOARD-BACKENDS.md).
     install -dm755 "$_lib/modules/kbd_lighting"
-    for f in "$startdir"/modules/kbd_lighting/*.py "$startdir"/modules/kbd_lighting/*.json; do
+    for f in "$startdir"/modules/kbd_lighting/*.py; do
         install -Dm644 "$f" "$_lib/modules/kbd_lighting/$(basename "$f")"
+    done
+    # USB/Bluetooth lighting devices (mice, separate keyboards): one file per protocol family.
+    install -dm755 "$_lib/modules/kbd_lighting/hid_devices"
+    for f in "$startdir"/modules/kbd_lighting/hid_devices/*.py; do
+        install -Dm644 "$f" "$_lib/modules/kbd_lighting/hid_devices/$(basename "$f")"
     done
     install -Dm644 "$startdir/KEYBOARD-BACKENDS.md" "$pkgdir/usr/share/doc/$pkgname/KEYBOARD-BACKENDS.md"
     # Puts the chosen keyboard colour back at every login (laptops that cannot remember it themselves).

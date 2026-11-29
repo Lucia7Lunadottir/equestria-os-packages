@@ -540,7 +540,7 @@
   "kbd_backlight.save_state_auto": "テーマが自動でキーボードのメモリに書き込みます。「保存」を押す必要はありません",
   "kbd_backlight.experimental_note": "実験的機能：このノートパソコンへの対応はドキュメントをもとに作られており、すべてのモデルでは試されていません。使えるのは単色のみで、設定はノートパソコンのメモリには保存されません。うまく動かない場合はお知らせください。",
   "mouse_backlight.device_title": "マウス",
-  "mouse_backlight.device_hint": "Aura ライティング搭載の有線・無線 ASUS マウス(TUF Gaming、ROG)に対応しています。マウスを接続したばかりの場合は「再検索」を押してください。",
+  "mouse_backlight.device_hint": "多くのブランド (ASUS, Logitech, Razer, SteelSeries, Corsair, HyperX, Roccat, Cooler Master, Bloody, Redragon など) のライティング操作対応マウスと、HID LampArray 規格に対応したあらゆるデバイスをサポートしています。マウスを接続したばかりの場合は「再検索」を押してください。",
   "mouse_backlight.btn_rescan": "再検索",
   "mouse_backlight.none_found": "ライティングを操作できるマウスが見つかりません。",
   "mouse_backlight.color_hint": "マウスのライトの色とアニメーションです。エフェクトはマウス自体が再生するため、メモリや CPU を使いません。使えるエフェクトはモデルによって異なります。パスワードは一度だけ尋ねられ、このページを離れるまで有効です。",
