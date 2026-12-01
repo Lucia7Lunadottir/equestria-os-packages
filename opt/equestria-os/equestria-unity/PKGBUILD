@@ -1,6 +1,6 @@
 # Maintainer: Equestria OS
 pkgname=equestria-unity
-pkgver=1.5.1
+pkgver=1.5.2
 pkgrel=1
 pkgdesc="Native Equestria launcher for Unity projects, editors and packages"
 arch=('any')

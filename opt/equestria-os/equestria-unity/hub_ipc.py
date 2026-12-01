@@ -10,8 +10,13 @@ Protocol (recorded from Unity Hub 4.0.1): UTF-8 JSON messages separated by a for
 {"type": "<topic>:get", "data": {}}; the answer is {"type": "<topic>:changed", "data": ...} (config:get is
 answered as "config:get"). The same "changed" messages are pushed when the account or its token changes.
 
-It runs detached from the launcher, so an open Editor keeps its account after the launcher is closed, and
-exits by itself once no Editor has been connected for a while.
+It runs detached from the launcher, so an open Editor keeps its account after the launcher is closed.
+
+The socket path is Unity Hub's own. Hub 4 checks it once, when it starts, and if somebody answers there it
+does not serve Editors at all ("already owned by another Hub instance") — so this service must never sit on
+the path longer than needed: it listens only until the launcher's Editor has connected (the connection
+stays open after the listener is closed), then gives the path back, and ends with its last Editor. Editors
+started by Unity Hub are refused: they belong to Hub and keep retrying until Hub answers them.
 """
 import json
 import os
@@ -32,7 +37,8 @@ from unity_cli import UnityCli  # noqa: E402
 SOCKET = Path("/tmp/Unity-hubIPCService.sock")
 SEPARATOR = b"\f"
 MAX_FRAME = 1 << 20
-IDLE_EXIT = 600         # seconds without any Editor before the service ends
+LISTEN_WINDOW = 300     # seconds to wait for the launcher's Editor; then the path is given back anyway
+SETTLE = 10             # after the first Editor connects, the path is kept this long for its other connections
 RECHECK = 60            # how often the account and the token are looked at
 RENEW_BEFORE = 15 * 60  # a token this close to its expiry is replaced
 RELOAD_EVERY = 10 * 60  # sign-in changes made elsewhere (launcher, terminal) are picked up this often
@@ -255,7 +261,7 @@ class HubIpcService:
         self.source = source or AccountSource()
         self.clients = []
         self.clients_lock = threading.Lock()
-        self.last_client = time.time()
+        self.inode = None   # identifies our socket file, so a path taken over later is never removed
 
     # ---- what the Editor is told ------------------------------------------------------------------
 
@@ -318,7 +324,6 @@ class HubIpcService:
         with self.clients_lock:
             if client in self.clients:
                 self.clients.remove(client)
-            self.last_client = time.time()
 
     @staticmethod
     def same_user(sock):
@@ -328,6 +333,20 @@ class HubIpcService:
         except OSError:
             return False
         return struct.unpack("3i", creds)[1] == os.getuid()
+
+    @staticmethod
+    def started_by_hub(sock):
+        """An Editor launched by Unity Hub: Hub always passes -licensingIpc (the launcher never does), and
+        its parent is the Hub. Such an Editor must reach Hub itself, not this service."""
+        try:
+            creds = sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
+            pid = struct.unpack("3i", creds)[0]
+            arguments = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+            parent = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[1]
+            parent_exe = Path(os.readlink(f"/proc/{parent}/exe")).name
+        except (OSError, IndexError, ValueError, struct.error):
+            return False
+        return b"-licensingIpc" in arguments or parent_exe.startswith("unityhub")
 
     def bind(self):
         """The listening socket, or None when someone (Unity Hub, another copy) already answers there."""
@@ -350,28 +369,54 @@ class HubIpcService:
         finally:
             os.umask(old_mask)
         server.listen()
+        self.inode = self.path.stat().st_ino
         return server
 
-    def watch(self, server):
+    def watch(self):
         while True:
             time.sleep(RECHECK)
-            with self.clients_lock:
-                idle = not self.clients and time.time() - self.last_client > IDLE_EXIT
-            if idle:
-                log("no Editor connected for a while; exiting")
-                self.close(server)
-                os._exit(0)
             with self.clients_lock:
                 editors = bool(self.clients)
             if editors and self.source.due() and self.source.refresh():
                 self.push()
 
     def close(self, server):
+        """Stop listening and remove the socket file, unless it is no longer ours."""
         server.close()
         try:
-            self.path.unlink()
+            if self.path.stat().st_ino == self.inode:
+                self.path.unlink()
         except OSError:
             pass
+
+    def accept(self, server):
+        """Take Editors until the launcher's one has connected (plus SETTLE), or LISTEN_WINDOW has passed."""
+        server.settimeout(1.0)
+        started, first = time.monotonic(), None
+        while True:
+            now = time.monotonic()
+            if first is not None and now - first >= SETTLE:
+                return
+            if first is None and now - started >= LISTEN_WINDOW:
+                log("no Editor connected in time")
+                return
+            try:
+                sock, _ = server.accept()
+            except TimeoutError:
+                continue
+            if not self.same_user(sock):
+                log("refused an Editor of another user")
+                sock.close()
+                continue
+            if self.started_by_hub(sock):
+                log("refused an Editor started by Unity Hub: it is Hub's")
+                sock.close()
+                continue
+            client = EditorConnection(sock, self)
+            with self.clients_lock:
+                self.clients.append(client)
+            threading.Thread(target=client.run, daemon=True).start()
+            first = first if first is not None else time.monotonic()
 
     def serve(self):
         server = self.bind()
@@ -380,22 +425,23 @@ class HubIpcService:
             return 0
         log(f"listening on {self.path}")
         threading.Thread(target=self.source.refresh, daemon=True).start()
-        threading.Thread(target=self.watch, args=(server,), daemon=True).start()
+        threading.Thread(target=self.watch, daemon=True).start()
         try:
-            while True:
-                sock, _ = server.accept()
-                if not self.same_user(sock):
-                    log("refused an Editor of another user")
-                    sock.close()
-                    continue
-                client = EditorConnection(sock, self)
-                with self.clients_lock:
-                    self.clients.append(client)
-                threading.Thread(target=client.run, daemon=True).start()
+            self.accept(server)
         except KeyboardInterrupt:
-            pass
+            return 0
         finally:
             self.close(server)
+        log("socket path given back (Unity Hub can serve its Editors)")
+        try:
+            while True:
+                with self.clients_lock:
+                    if not self.clients:
+                        break
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pass
+        log("the last Editor has closed; exiting")
         return 0
 
 

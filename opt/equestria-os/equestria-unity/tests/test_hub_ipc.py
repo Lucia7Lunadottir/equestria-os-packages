@@ -167,5 +167,64 @@ class HubIpcTests(unittest.TestCase):
             self.assertEqual(reply, b"")   # closed without a word, the token never sent
 
 
+    def test_socket_is_given_back_once_the_editor_connected(self):
+        # Unity Hub refuses to serve Editors while anybody answers on its socket, so the path must be freed.
+        self.enterContext(patch.object(hub_ipc, "SETTLE", 0.3))
+        self.start(FakeCli())
+        client = self.connect()
+        deadline = time.monotonic() + 5
+        while self.path.exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertFalse(self.path.exists())
+        late = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.addCleanup(late.close)
+        with self.assertRaises(OSError):
+            late.connect(str(self.path))                       # Hub would now find the path free
+        client.sendall(b'{"type":"userInfo:get","data":{}}\f')
+        self.assertEqual(self.receive(client, 1)[0]["data"]["accessToken"], "token-1")   # still served
+
+    def test_path_taken_over_later_is_not_removed(self):
+        self.enterContext(patch.object(hub_ipc, "SETTLE", 0.3))
+        service = self.start(FakeCli())
+        self.connect()
+        self.path.unlink()                                     # Hub (say) took the path meanwhile
+        hub = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.addCleanup(hub.close)
+        hub.bind(str(self.path))
+        hub.listen()
+        time.sleep(1.5)
+        self.assertTrue(self.path.exists())
+        self.assertNotEqual(self.path.stat().st_ino, service.inode)
+
+    def test_no_editor_in_time_frees_the_path_and_ends(self):
+        self.enterContext(patch.object(hub_ipc, "LISTEN_WINDOW", 0.3))
+        service = hub_ipc.HubIpcService(self.path, hub_ipc.AccountSource(FakeCli()))
+        done = threading.Thread(target=service.serve, daemon=True)
+        done.start()
+        done.join(5)
+        self.assertFalse(done.is_alive())
+        self.assertFalse(self.path.exists())
+
+    def test_editor_started_by_hub_is_refused(self):
+        self.start(FakeCli())
+        with patch.object(hub_ipc.HubIpcService, "started_by_hub", return_value=True):
+            client = self.connect()
+            try:
+                client.sendall(b'{"type":"userInfo:get","data":{}}\f')
+                reply = client.recv(100)
+            except (ConnectionResetError, BrokenPipeError):
+                reply = b""
+            self.assertEqual(reply, b"")
+
+    def test_started_by_hub_reads_the_peer(self):
+        a, b = socket.socketpair()
+        self.addCleanup(a.close)
+        self.addCleanup(b.close)
+        self.assertFalse(hub_ipc.HubIpcService.started_by_hub(a))   # this test process: not Hub's
+        hub_args = b"/opt/Unity/Editor/Unity\0-projectpath\0/p\0-useHub\0-hubIPC\0-licensingIpc\0LicenseClient-x\0"
+        real = Path.read_bytes
+        with patch.object(Path, "read_bytes", lambda self: hub_args if self.name == "cmdline" else real(self)):
+            self.assertTrue(hub_ipc.HubIpcService.started_by_hub(a))
+
 if __name__ == "__main__":
     unittest.main()
