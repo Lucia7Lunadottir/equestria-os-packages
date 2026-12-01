@@ -28,6 +28,7 @@ from settings import load_settings, save_settings, resolve_language
 from settings_dialog import SettingsDialog
 from install_panel import InstallProgressDialog, cleanup_old_logs
 from pacman_repo import FileRepositoryStore, RepositoryError
+from install_policy import PacmanInstallPolicy
 try:
     import equestria_kit  # noqa: F401
 except ImportError:  # запуск из исходников, пакет equestria-qt-kit не установлен
@@ -82,6 +83,7 @@ class main_app(QMainWindow, Ui_SoftwareCenter):
         # в нём нет, то без -Sy поставилось бы в старой версии (см. install_package)
         self.repo_updates = {}
         self.local_upgradable = set()
+        self.install_policy = PacmanInstallPolicy()
         self.installed_versions = {}
         self.aur_installed = {}
         self.selected_essentials = set()
@@ -1296,6 +1298,7 @@ class main_app(QMainWindow, Ui_SoftwareCenter):
     # -------------------------------------------------------------------------
 
     def install_package(self, pkg):
+        conflicts = None  # only pacman installs can offer to overwrite files
         if pkg.source_type == "foreign":
             # DEB/RPM: скачивание с сайта производителя и установка — в equestria-installer
             # (он сам запрашивает пароль через pkexec)
@@ -1314,16 +1317,18 @@ class main_app(QMainWindow, Ui_SoftwareCenter):
                 args = ["install", "-y"] + ([scope] if scope else []) + ["flathub", pkg.app_id]
                 program, elevated = "flatpak", False
         else:
-            # Одиночное обновление — `-S <пакет>`, БЕЗ -u: «-Syu» обновлял всю систему.
             # Если обновление нашёл только checkupdates, локальная база старая и -S
             # переустановил бы ту же версию — тогда сначала синхронизация (-Sy).
-            sync = "-Sy" if pkg.name in self.repo_updates and pkg.name not in self.local_upgradable else "-S"
-            program, args, elevated = "pkexec", ["pacman", sync, "--noconfirm", pkg.name], True
+            sync_db = pkg.name in self.repo_updates and pkg.name not in self.local_upgradable
+            program, elevated = "pkexec", True
+            args = self.install_policy.install_args(pkg.name, sync_db)
+            conflicts = self.install_policy.conflict_resolver(pkg.name)
 
         title = self.t("install.title_installing").replace("{0}", pkg.name)
         self._run_in_panel(title, program, args, elevated,
                             uses_pacman_db=pkg.source_type != "flatpak",
-                            on_done=lambda ok: self._on_package_action_done(pkg, ok))
+                            on_done=lambda ok: self._on_package_action_done(pkg, ok),
+                            conflicts=conflicts)
 
     def remove_package(self, pkg):
         if pkg.source_type == "foreign":
@@ -1339,11 +1344,13 @@ class main_app(QMainWindow, Ui_SoftwareCenter):
                             uses_pacman_db=pkg.source_type != "flatpak",
                             on_done=lambda ok: self._on_package_action_done(pkg, ok))
 
-    def _run_in_panel(self, title, program, args, elevated, uses_pacman_db=False, on_done=None):
+    def _run_in_panel(self, title, program, args, elevated, uses_pacman_db=False, on_done=None,
+                      conflicts=None):
         """Opens the progress panel and runs program+args in it. Returns the
         dialog so callers than need it (e.g. to disable a button while the
         panel is open) can hold onto it -- most callers can ignore it."""
-        dlg = InstallProgressDialog(self, self.t, title, program, args, elevated, uses_pacman_db)
+        dlg = InstallProgressDialog(self, self.t, title, program, args, elevated, uses_pacman_db,
+                                    conflicts=conflicts)
         self._active_installs.append(dlg)
 
         def _cleanup(_result):

@@ -36,7 +36,7 @@ import tempfile
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QPlainTextEdit, QProgressBar, QMessageBox, QLineEdit,
+    QPlainTextEdit, QProgressBar, QMessageBox, QLineEdit, QFrame,
 )
 try:
     import equestria_kit  # noqa: F401
@@ -86,8 +86,12 @@ class InstallProgressDialog(QDialog):
     PLAIN_KILL_TIMEOUT_MS = 3000
 
     def __init__(self, parent, t, title: str, program: str, args: list,
-                 elevated: bool, uses_pacman_db: bool = False):
+                 elevated: bool, uses_pacman_db: bool = False, conflicts=None):
         super().__init__(parent)
+        # Optional file_conflicts.FileConflictResolver: when set, a run that
+        # stops on files already on disk offers to overwrite them (no terminal).
+        self.conflicts = conflicts
+        self._conflict_paths = []
         self.t = t
         self.program = program
         self.args = args
@@ -149,6 +153,8 @@ class InstallProgressDialog(QDialog):
         input_row.addWidget(self.btn_send)
         layout.addLayout(input_row)
         self._set_input_enabled(False)
+
+        self._build_conflict_box(layout)
 
         buttons = QHBoxLayout()
         self.btn_repair = QPushButton(self.t("install.btn_repair"))
@@ -336,6 +342,7 @@ class InstallProgressDialog(QDialog):
 
         if not self._success:
             self._check_recoverable()
+            self._offer_overwrite()
 
         self.install_done.emit(self._success)
 
@@ -378,14 +385,95 @@ class InstallProgressDialog(QDialog):
             self.log_view.appendPlainText(self.t("install.repair_failed"))
             self.btn_repair.setEnabled(True)
 
-    def _do_retry(self):
+    # -------------------------------------------------------------------
+    # File conflicts: "these files already exist on disk" -> let the user
+    # choose to overwrite them right here instead of typing pacman commands.
+    # -------------------------------------------------------------------
+
+    def _build_conflict_box(self, layout):
+        self.conflict_box = QFrame()
+        self.conflict_box.setObjectName("InstallConflictBox")
+        box = QVBoxLayout(self.conflict_box)
+        box.setContentsMargins(0, 4, 0, 0)
+        box.setSpacing(8)
+
+        self.lbl_conflict = QLabel(self.t("install.conflict_text"))
+        self.lbl_conflict.setObjectName("InstallStatusWarn")
+        self.lbl_conflict.setWordWrap(True)
+        box.addWidget(self.lbl_conflict)
+
+        self.conflict_list = QPlainTextEdit()
+        self.conflict_list.setObjectName("InstallLogView")
+        self.conflict_list.setReadOnly(True)
+        self.conflict_list.setMaximumHeight(110)
+        box.addWidget(self.conflict_list)
+
+        row = QHBoxLayout()
+        self.btn_overwrite_listed = QPushButton(self.t("install.btn_overwrite_listed"))
+        self.btn_overwrite_listed.setObjectName("DetailActionBtn")
+        self.btn_overwrite_listed.clicked.connect(self._overwrite_listed)
+        self.btn_overwrite_all = QPushButton(self.t("install.btn_overwrite_all"))
+        self.btn_overwrite_all.setObjectName("CacheCleanBtn")
+        self.btn_overwrite_all.clicked.connect(self._confirm_overwrite_all)
+        for b in (self.btn_overwrite_listed, self.btn_overwrite_all):
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            row.addWidget(b)
+        row.addStretch()
+        box.addLayout(row)
+
+        self.conflict_box.hide()
+        layout.addWidget(self.conflict_box)
+
+    def _read_full_log(self) -> str:
+        try:
+            with open(self._log_path, "rb") as f:
+                return f.read().decode("utf-8", "replace")
+        except (OSError, TypeError):
+            return self.log_view.toPlainText()
+
+    def _offer_overwrite(self):
+        if self.conflicts is None or self._cancel_requested:
+            return
+        self._conflict_paths = self.conflicts.find_conflicts(self._read_full_log())
+        if not self._conflict_paths:
+            return
+        self.conflict_list.setPlainText("\n".join(self._conflict_paths))
+        self.conflict_box.show()
+
+    def _overwrite_listed(self):
+        self._restart_with(self.conflicts.args_overwrite_listed(self.args, self._conflict_paths))
+
+    def _confirm_overwrite_all(self):
+        box = QMessageBox(self)
+        box.setWindowTitle(self.t("install.overwrite_all_title"))
+        box.setText(self.t("install.overwrite_all_text"))
+        btn_yes = box.addButton(self.t("install.btn_overwrite_all"), QMessageBox.ButtonRole.DestructiveRole)
+        btn_no = box.addButton(self.t("install.btn_cancel"), QMessageBox.ButtonRole.RejectRole)
+        btn_yes.setObjectName("CacheCleanBtn")
+        btn_no.setObjectName("DetailBackBtn")
+        for b in (btn_yes, btn_no):
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.setMinimumSize(110, 36)
+            b.style().unpolish(b)
+            b.style().polish(b)
+        box.exec()
+        if box.clickedButton() is btn_yes:
+            self._restart_with(self.conflicts.args_overwrite_all(self.args))
+
+    def _restart_with(self, args):
+        self.args = args
+        self.conflict_box.hide()
+        self._do_retry(self.t("install.retrying_overwrite"))
+
+    def _do_retry(self, note=None):
+        self.conflict_box.hide()
         self.btn_retry.hide()
         self.btn_repair.hide()
         self.btn_close.setEnabled(False)
         self.btn_cancel.setEnabled(True)
         self.progress.setRange(0, 0)
         self.log_view.appendPlainText("")
-        self.log_view.appendPlainText("--- " + self.t("install.retrying") + " ---")
+        self.log_view.appendPlainText("--- " + (note or self.t("install.retrying")) + " ---")
         self.lbl_status.setObjectName("InstallStatusLabel")
         self.lbl_status.setText(self.t("install.status_running"))
         self.lbl_status.style().unpolish(self.lbl_status)

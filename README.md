@@ -33,7 +33,7 @@ More screenshots and a full feature walkthrough live on the [official site](http
 
 ## 💿 Get Equestria OS
 
-There are two ways to run it, depending on how much of your system you want to hand over:
+There are three ways to run it, depending on how much of your system you want to hand over:
 
 ### Option 1 — Install the full OS
 
@@ -74,6 +74,42 @@ sudo pacman -Sy
 ```bash
 sudo pacman -S equestria-os-welcome-hub
 ```
+
+### Option 3 — Steam Deck / SteamOS (Desktop Mode)
+
+SteamOS keeps its system partition read-only. Valve lets you unlock it on your own device — but every SteamOS update replaces that partition, so **after each system update you will need to repeat these steps** (your files in `/home` are not touched). Do this at your own risk: a mistake in system files can stop SteamOS from booting until you reinstall it from Valve's recovery image.
+
+Switch to **Desktop Mode**, open **Konsole**, and paste the commands below one block at a time. Every command that needs administrator rights goes through `pkexec`, which shows a graphical password prompt.
+
+**Step 1: Set a password for the `deck` user** (skip if you already have one — `pkexec` needs it):
+
+```bash
+passwd
+```
+
+**Step 2: Unlock the system partition and prepare pacman's keys:**
+
+```bash
+pkexec steamos-readonly disable
+pkexec pacman-key --init
+pkexec pacman-key --populate archlinux holo
+```
+
+**Step 3: Add the Equestria OS repository and install the Software Center:**
+
+```bash
+printf '\n[equestria-os]\nSigLevel = Optional TrustAll\nServer = https://Lucia7Lunadottir.github.io/equestria-os-packages/x86_64\n' | pkexec tee -a /etc/pacman.conf > /dev/null
+pkexec pacman -Sy
+pkexec pacman -S equestria-os-software-center
+```
+
+**Step 4 (optional): Lock the system partition again** — installed packages stay, only further changes are blocked:
+
+```bash
+pkexec steamos-readonly enable
+```
+
+> **Don't update SteamOS itself through pacman** (`pacman -Syu` or the Software Center's system update): SteamOS is updated by Steam (*Settings → System*). Steam Deck and SteamOS are trademarks of Valve Corporation; Equestria OS is not affiliated with or endorsed by Valve.
 
 ## 🖥️ GPU & driver handling
 
