@@ -25,5 +25,6 @@
   "notify.rebuild": "Перезібрати",
   "notify.running": "Перезбирання триває. Коли знадобиться пароль, з’явиться вікно.",
   "notify.done": "Готово: пакети з PyPI знову працюють.",
-  "notify.failed": "Не вдалося перезібрати. Подробиці — у терміналі: equestria-pip rebuild\n{}"
+  "notify.failed": "Не вдалося перезібрати. Подробиці — у терміналі: equestria-pip rebuild\n{}",
+  "pipcompat.redirect": "pip: встановлюю через equestria-pip — пакет стане частиною системи, його буде видно в pacman (pacman -Qg equestria-pypi). Звичайний pip — у віртуальному середовищі: python -m venv .venv"
 }

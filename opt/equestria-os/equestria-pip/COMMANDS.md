@@ -39,3 +39,14 @@ equestria-pip обходит запрет честно, а не ломая ег�
 
 Скачанный файл `.whl` можно открыть двойным щелчком: мастер AppInstaller покажет, что будет
 сделано, и поставит его через equestria-pip (а если equestria-pip нет — сначала поставит его).
+
+## Просто `pip`
+
+После установки (и нового входа в систему) обычные `pip install …` / `pip uninstall …`
+работают без ошибки externally-managed-environment: обёртки `pip`, `pip3`, `pip3.X`
+из `/usr/lib/equestria-pip/bin` стоят в PATH раньше системных и передают установку
+в equestria-pip. Понимают `-r requirements.txt`, `-U`, `--user`, `-i/--extra-index-url`,
+`pip install .`. Всё остальное (`list`, `show`, `freeze`…), pip внутри venv/conda и явные
+`--target/--prefix/--root/-e` — настоящий pip. Выключить перехват: `EQUESTRIA_PIP_REAL=1`.
+
+Не перехватываются: `python -m pip install …` и `sudo pip install …` (sudo сбрасывает PATH).

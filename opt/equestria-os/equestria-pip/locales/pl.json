@@ -25,5 +25,6 @@
   "notify.rebuild": "Przebuduj",
   "notify.running": "Trwa przebudowa. Okno poprosi o hasło, gdy będzie potrzebne.",
   "notify.done": "Gotowe: pakiety z PyPI znów działają.",
-  "notify.failed": "Przebudowa nie powiodła się. Szczegóły w terminalu: equestria-pip rebuild\n{}"
+  "notify.failed": "Przebudowa nie powiodła się. Szczegóły w terminalu: equestria-pip rebuild\n{}",
+  "pipcompat.redirect": "pip: instaluję przez equestria-pip — pakiet stanie się częścią systemu i będzie widoczny w pacmanie (pacman -Qg equestria-pypi). Zwykły pip działa w środowisku wirtualnym: python -m venv .venv"
 }

@@ -25,5 +25,6 @@
   "notify.rebuild": "Recompilar",
   "notify.running": "Recompilando. Uma janela pedirá a senha quando necessário.",
   "notify.done": "Pronto: os pacotes do PyPI voltaram a funcionar.",
-  "notify.failed": "A recompilação falhou. Detalhes no terminal: equestria-pip rebuild\n{}"
+  "notify.failed": "A recompilação falhou. Detalhes no terminal: equestria-pip rebuild\n{}",
+  "pipcompat.redirect": "pip: instalando via equestria-pip — o pacote passa a fazer parte do sistema e aparece no pacman (pacman -Qg equestria-pypi). Para o pip comum, use um ambiente virtual: python -m venv .venv"
 }

@@ -71,12 +71,12 @@ class Resolver:
         self.python = python
 
     # --- отчёт pip
-    def report(self, specs: list[str], upgrade: bool = False) -> list[Dist]:
+    def report(self, specs: list[str], upgrade: bool = False, pip_args: tuple = ()) -> list[Dist]:
         with tempfile.TemporaryDirectory(prefix="equestria-pip-") as tmp:
             rep = Path(tmp) / "report.json"
             cmd = [self.python, "-m", "pip", "install", "--dry-run", "--ignore-installed", "--quiet",
                    "--break-system-packages",   # только --dry-run: в систему pip ничего не пишет
-                   "--report", str(rep), *specs]
+                   "--report", str(rep), *pip_args, *specs]
             if upgrade:
                 cmd.insert(4, "--upgrade")
             r = subprocess.run(cmd, capture_output=True, text=True)
@@ -144,8 +144,10 @@ class Resolver:
         return out
 
     # --- план
-    def plan(self, specs: list[str], upgrade: bool = False, rebuild: set | None = None) -> Plan:
-        dists = self.report(specs, upgrade)
+    def plan(self, specs: list[str], upgrade: bool = False, rebuild: set | None = None,
+             pip_args: tuple = ()) -> Plan:
+        """pip_args — параметры pip из обычной команды (-r файл, -i адрес, --pre …)."""
+        dists = self.report(specs, upgrade, tuple(pip_args))
         need, edges = self.constraints(dists, specs)
         installed = self.system_dists()
         plan = Plan(requested=[canon(d.name) for d in dists if d.requested])

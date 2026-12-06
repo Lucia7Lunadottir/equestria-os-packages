@@ -25,5 +25,6 @@
   "notify.rebuild": "重新建置",
   "notify.running": "正在重新建置。需要密碼時會跳出視窗。",
   "notify.done": "完成：PyPI 套件已恢復正常。",
-  "notify.failed": "重新建置失敗。詳情請在終端機執行：equestria-pip rebuild\n{}"
+  "notify.failed": "重新建置失敗。詳情請在終端機執行：equestria-pip rebuild\n{}",
+  "pipcompat.redirect": "pip：透過 equestria-pip 安裝——該套件會成為系統的一部分，並在 pacman 中可見（pacman -Qg equestria-pypi）。若要使用一般 pip，請建立虛擬環境：python -m venv .venv"
 }

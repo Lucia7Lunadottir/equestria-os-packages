@@ -1,6 +1,6 @@
 # Maintainer: Equestria OS
 pkgname=equestria-pip
-pkgver=1.0.1
+pkgver=1.1.0
 pkgrel=1
 pkgdesc="Install PyPI packages as real pacman packages (tracked, removable, no system breakage)"
 arch=('any')
@@ -20,6 +20,15 @@ package() {
     for f in "$startdir"/locales/*.json; do
         install -Dm644 "$f" "$pkgdir/usr/share/equestria-pip/locales/$(basename "$f")"
     done
+    # обычные pip / pip3 / pip3.X без ошибки externally-managed-environment: обёртки
+    # раньше системных в PATH (вся сессия — environment.d, консоль — profile.d)
+    local _bin="$libdir/bin" _pyver
+    _pyver=$(python -c 'import sys; print(f"{sys.version_info[0]}.{sys.version_info[1]}")')
+    install -Dm755 "$startdir/bin/pip" "$_bin/pip"
+    install -Dm755 "$startdir/bin/pip3" "$_bin/pip3"
+    ln -s pip3 "$_bin/pip$_pyver"
+    install -Dm644 "$startdir/60-equestria-pip.conf" "$pkgdir/usr/lib/environment.d/60-equestria-pip.conf"
+    install -Dm644 "$startdir/equestria-pip.sh" "$pkgdir/etc/profile.d/equestria-pip.sh"
     # после обновления Python предупредить, какие пакеты из PyPI пересобрать
     install -Dm644 "$startdir/equestria-pip-python.hook" "$pkgdir/usr/share/libalpm/hooks/equestria-pip-python.hook"
 }

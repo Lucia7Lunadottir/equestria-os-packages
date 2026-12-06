@@ -25,5 +25,6 @@
   "notify.rebuild": "다시 빌드",
   "notify.running": "다시 빌드하는 중입니다. 비밀번호가 필요하면 창이 나타납니다.",
   "notify.done": "완료: PyPI 패키지가 다시 작동합니다.",
-  "notify.failed": "다시 빌드하지 못했습니다. 자세한 내용은 터미널에서: equestria-pip rebuild\n{}"
+  "notify.failed": "다시 빌드하지 못했습니다. 자세한 내용은 터미널에서: equestria-pip rebuild\n{}",
+  "pipcompat.redirect": "pip: equestria-pip로 설치합니다. 패키지는 시스템의 일부가 되어 pacman에 표시됩니다 (pacman -Qg equestria-pypi). 일반 pip는 가상 환경에서 사용하세요: python -m venv .venv"
 }

@@ -25,5 +25,6 @@
   "notify.rebuild": "Пересобрать",
   "notify.running": "Пересборка идёт. Когда понадобится пароль, появится окно.",
   "notify.done": "Готово: пакеты из PyPI снова работают.",
-  "notify.failed": "Не удалось пересобрать. Подробности — в терминале: equestria-pip rebuild\n{}"
+  "notify.failed": "Не удалось пересобрать. Подробности — в терминале: equestria-pip rebuild\n{}",
+  "pipcompat.redirect": "pip: ставлю через equestria-pip — пакет станет частью системы, его будет видно в pacman (pacman -Qg equestria-pypi). Обычный pip — в виртуальном окружении: python -m venv .venv"
 }

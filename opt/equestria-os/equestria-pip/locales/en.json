@@ -25,5 +25,6 @@
   "notify.rebuild": "Rebuild",
   "notify.running": "Rebuilding. A window will ask for the password when needed.",
   "notify.done": "Done: the PyPI packages work again.",
-  "notify.failed": "Rebuilding failed. Details in a terminal: equestria-pip rebuild\n{}"
+  "notify.failed": "Rebuilding failed. Details in a terminal: equestria-pip rebuild\n{}",
+  "pipcompat.redirect": "pip: installing via equestria-pip — the package becomes part of the system and shows up in pacman (pacman -Qg equestria-pypi). For plain pip use a virtual environment: python -m venv .venv"
 }

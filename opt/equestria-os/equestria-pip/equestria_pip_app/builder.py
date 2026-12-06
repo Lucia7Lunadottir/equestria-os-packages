@@ -38,6 +38,7 @@ class PackageBuilder:
         self.python = python
         self.root = root or cache_dir()
         self._run = run
+        self.index_args: list = []   # -i / --extra-index-url … из обычной команды pip
 
     def build(self, d: Dist, plan: Plan, pkgrel: int = 1) -> Path:
         work = self.root / f"{package_name(d.name)}-{pkgver(d.version)}-{pkgrel}"
@@ -54,24 +55,27 @@ class PackageBuilder:
     def _wheel(self, d: Dist, work: Path) -> Path:
         for old in work.glob("*.whl"):
             old.unlink()
-        local = self.local_wheel(d)
-        if local is not None:   # скачанный вручную .whl (открыт в AppInstaller) — его и берём
+        local = self.local_source(d)
+        if local is not None and local.suffix == ".whl":   # скачанный .whl (AppInstaller) — его и берём
             target = work / local.name
             shutil.copyfile(local, target)
             return target
+        # папка проекта («pip install .») или архив исходников — собрать из него; иначе — с PyPI
+        source = str(local) if local is not None else f"{d.name}=={d.version}"
         r = self._run([self.python, "-m", "pip", "wheel", "--no-deps", "--quiet", "-w", str(work),
-                       f"{d.name}=={d.version}"], capture_output=True, text=True)
+                       *self.index_args, source], capture_output=True, text=True)
         wheels = sorted(work.glob("*.whl"))
         if r.returncode != 0 or not wheels:
             raise BuildError("builder.wheel_failed", d.name, (r.stderr or r.stdout).strip()[-2000:])
         return wheels[0]
 
     @staticmethod
-    def local_wheel(d: Dist) -> Path | None:
+    def local_source(d: Dist) -> Path | None:
+        """Локальный источник из отчёта pip (file://): .whl, архив или папка проекта."""
         if not d.url.startswith("file://"):
             return None
         p = Path(unquote(urlparse(d.url).path))
-        return p if p.suffix == ".whl" and p.is_file() else None
+        return p if p.exists() else None
 
     @staticmethod
     def arch_of(wheel: Path) -> str:

@@ -25,5 +25,6 @@
   "notify.rebuild": "Neu bauen",
   "notify.running": "Neubau läuft. Ein Fenster fragt bei Bedarf nach dem Passwort.",
   "notify.done": "Fertig: die PyPI-Pakete funktionieren wieder.",
-  "notify.failed": "Neubau fehlgeschlagen. Details im Terminal: equestria-pip rebuild\n{}"
+  "notify.failed": "Neubau fehlgeschlagen. Details im Terminal: equestria-pip rebuild\n{}",
+  "pipcompat.redirect": "pip: Installation über equestria-pip — das Paket wird Teil des Systems und erscheint in pacman (pacman -Qg equestria-pypi). Normales pip gibt es in einer virtuellen Umgebung: python -m venv .venv"
 }

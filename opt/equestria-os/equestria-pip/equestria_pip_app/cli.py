@@ -72,15 +72,28 @@ class App:
         return self.pacman.install_files(files, as_deps)
 
     # --- команды
-    def install(self, specs: list[str]) -> int:
+    def install(self, specs: list[str], pip_args: tuple = (), index_args: tuple = (),
+                upgrade: bool = False) -> int:
         if not self._not_root():
             return 1
         try:
-            plan = self.resolver.plan(specs)
+            plan = self.resolver.plan(specs, upgrade=upgrade, pip_args=tuple(pip_args))
         except ResolveError as e:
             self.say(tr(e.key, *e.args_))
             return 1
+        if upgrade:   # свои пакеты той же версии пересобирать незачем
+            plan.build = [d for d in plan.build
+                          if upstream_version(self.pacman.installed.get(package_name(d.name), "")) != d.version]
+        if hasattr(self.builder, "index_args"):
+            self.builder.index_args = list(index_args)
         return self._apply(plan, set(plan.requested))
+
+    def pip_compat(self, call) -> int:
+        """Обычная команда pip install/uninstall (через обёртку) → пакеты pacman."""
+        print(tr("pipcompat.redirect"), file=sys.stderr)
+        if call.command == "uninstall":
+            return self.remove(call.specs) if call.specs else 1
+        return self.install(call.specs, call.pip_args, call.index_args, call.upgrade)
 
     def remove(self, names: list[str]) -> int:
         group = set(self.pacman.group())

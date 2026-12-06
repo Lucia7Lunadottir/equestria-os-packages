@@ -1,0 +1,4 @@
+#!/bin/sh
+# Equestria OS: pip install/uninstall вне виртуального окружения ставит пакеты через pacman
+# (equestria-pip) вместо ошибки externally-managed-environment; остальное — настоящий pip.
+exec /usr/bin/equestria-pip pip-compat "$(basename "$0")" "$@"
