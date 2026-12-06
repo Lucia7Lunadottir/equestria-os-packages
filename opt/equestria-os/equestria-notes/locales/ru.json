@@ -12,7 +12,6 @@
   "window.actions_source": "Действия с этим источником",
   "window.add_your_own_notes_folder": "Добавить свою папку с заметками",
   "window.bold_ctrl_b": "Жирный (Ctrl+B)",
-  "window.heading_click_change_level": "Заголовок: нажимайте, чтобы менять уровень",
   "window.tasks": "Задачи: {} из {}",
   "storage.notes": "Заметки",
   "library.notes_documents": "Заметки (Документы)",
@@ -75,5 +74,16 @@
   "window.reload": "Обновить",
   "window.reload_from_disk_f5": "Перечитать заметку и список с диска (F5)",
   "window.reloaded": "Заметка перечитана с диска",
-  "rich_editor.link_tooltip": "{}\nЩелчок — открыть"
+  "rich_editor.link_tooltip": "{}\nЩелчок — открыть",
+  "window.pin_to_screen": "Прикрепить на экран",
+  "window.pinned_to_screen": "«{}» прикреплена на экран",
+  "window.could_not_pin": "Не удалось прикрепить заметку на экран",
+  "stickers.close": "Убрать с экрана (сама заметка останется)",
+  "stickers.resize": "Потяните, чтобы изменить размер",
+  "stickers.missing": "Файл заметки не найден: {}",
+  "stickers.save_error": "Не удалось сохранить: {}",
+  "stickers.remove": "Убрать с экрана",
+  "window.paragraph_style_hint": "Стиль абзаца: обычный текст или заголовок 1–6 (Ctrl+Alt+0…6)",
+  "window.normal_text": "Обычный текст",
+  "window.heading_n": "Заголовок {}"
 }

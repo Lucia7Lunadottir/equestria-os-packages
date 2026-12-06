@@ -12,7 +12,6 @@
   "window.actions_source": "このソースの操作",
   "window.add_your_own_notes_folder": "自分のメモフォルダーを追加",
   "window.bold_ctrl_b": "太字（Ctrl+B）",
-  "window.heading_click_change_level": "見出し：クリックでレベル変更",
   "window.tasks": "タスク：{} / {}",
   "storage.notes": "メモ",
   "library.notes_documents": "メモ（ドキュメント）",
@@ -75,5 +74,16 @@
   "window.reload": "再読み込み",
   "window.reload_from_disk_f5": "メモと一覧をディスクから読み直す (F5)",
   "window.reloaded": "メモをディスクから読み直しました",
-  "rich_editor.link_tooltip": "{}\nクリックで開く"
+  "rich_editor.link_tooltip": "{}\nクリックで開く",
+  "window.pin_to_screen": "画面に貼る",
+  "window.pinned_to_screen": "「{}」を画面に貼りました",
+  "window.could_not_pin": "メモを画面に貼れませんでした",
+  "stickers.close": "画面から外す（メモ自体は残ります）",
+  "stickers.resize": "ドラッグしてサイズを変更",
+  "stickers.missing": "メモのファイルが見つかりません: {}",
+  "stickers.save_error": "保存できませんでした: {}",
+  "stickers.remove": "画面から外す",
+  "window.paragraph_style_hint": "段落スタイル: 標準テキストまたは見出し 1–6（Ctrl+Alt+0…6）",
+  "window.normal_text": "標準テキスト",
+  "window.heading_n": "見出し {}"
 }

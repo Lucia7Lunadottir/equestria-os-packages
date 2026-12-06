@@ -11,6 +11,7 @@
     "images",
     "links",
     "localization",
+    "md_document",
     "style"
   ],
   "storage": [
@@ -30,6 +31,7 @@
     "paths",
     "rich_editor",
     "source_editor",
+    "stickers",
     "storage",
     "style"
   ],
@@ -39,9 +41,21 @@
   ],
   "app": [
     "settings",
+    "stickers",
     "style",
     "window"
   ],
   "localization": [],
-  "links": []
+  "links": [],
+  "stickers": [
+    "localization",
+    "paths",
+    "rich_editor",
+    "storage",
+    "style"
+  ],
+  "md_document": [
+    "images",
+    "style"
+  ]
 }

@@ -12,7 +12,6 @@
   "window.actions_source": "Acciones para esta fuente",
   "window.add_your_own_notes_folder": "Añadir tu carpeta de notas",
   "window.bold_ctrl_b": "Negrita (Ctrl+B)",
-  "window.heading_click_change_level": "Encabezado: pulsa para cambiar el nivel",
   "window.tasks": "Tareas: {} de {}",
   "storage.notes": "Notas",
   "library.notes_documents": "Notas (Documentos)",
@@ -75,5 +74,16 @@
   "window.reload": "Recargar",
   "window.reload_from_disk_f5": "Volver a leer la nota y la lista desde el disco (F5)",
   "window.reloaded": "Nota recargada desde el disco",
-  "rich_editor.link_tooltip": "{}\nClic para abrir"
+  "rich_editor.link_tooltip": "{}\nClic para abrir",
+  "window.pin_to_screen": "Fijar en la pantalla",
+  "window.pinned_to_screen": "«{}» fijada en la pantalla",
+  "window.could_not_pin": "No se pudo fijar la nota en la pantalla",
+  "stickers.close": "Quitar de la pantalla (la nota se conserva)",
+  "stickers.resize": "Arrastre para cambiar el tamaño",
+  "stickers.missing": "No se encontró el archivo de la nota: {}",
+  "stickers.save_error": "No se pudo guardar: {}",
+  "stickers.remove": "Quitar de la pantalla",
+  "window.paragraph_style_hint": "Estilo de párrafo: texto normal o título 1–6 (Ctrl+Alt+0…6)",
+  "window.normal_text": "Texto normal",
+  "window.heading_n": "Título {}"
 }

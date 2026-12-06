@@ -12,7 +12,6 @@
   "window.actions_source": "Дії з цим джерелом",
   "window.add_your_own_notes_folder": "Додати свою теку з нотатками",
   "window.bold_ctrl_b": "Жирний (Ctrl+B)",
-  "window.heading_click_change_level": "Заголовок: натискайте, щоб змінювати рівень",
   "window.tasks": "Завдання: {} з {}",
   "storage.notes": "Нотатки",
   "library.notes_documents": "Нотатки (Документи)",
@@ -75,5 +74,16 @@
   "window.reload": "Оновити",
   "window.reload_from_disk_f5": "Перечитати нотатку й список з диска (F5)",
   "window.reloaded": "Нотатку перечитано з диска",
-  "rich_editor.link_tooltip": "{}\nКлік — відкрити"
+  "rich_editor.link_tooltip": "{}\nКлік — відкрити",
+  "window.pin_to_screen": "Прикріпити на екран",
+  "window.pinned_to_screen": "«{}» прикріплено на екран",
+  "window.could_not_pin": "Не вдалося прикріпити нотатку на екран",
+  "stickers.close": "Прибрати з екрана (сама нотатка залишиться)",
+  "stickers.resize": "Потягніть, щоб змінити розмір",
+  "stickers.missing": "Файл нотатки не знайдено: {}",
+  "stickers.save_error": "Не вдалося зберегти: {}",
+  "stickers.remove": "Прибрати з екрана",
+  "window.paragraph_style_hint": "Стиль абзацу: звичайний текст або заголовок 1–6 (Ctrl+Alt+0…6)",
+  "window.normal_text": "Звичайний текст",
+  "window.heading_n": "Заголовок {}"
 }

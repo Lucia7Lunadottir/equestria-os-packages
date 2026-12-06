@@ -12,7 +12,6 @@
   "window.actions_source": "此來源的操作",
   "window.add_your_own_notes_folder": "新增自己的筆記資料夾",
   "window.bold_ctrl_b": "粗體（Ctrl+B）",
-  "window.heading_click_change_level": "標題：點選切換級別",
   "window.tasks": "任務：{}/{}",
   "storage.notes": "筆記",
   "library.notes_documents": "筆記（文件）",
@@ -75,5 +74,16 @@
   "window.reload": "重新整理",
   "window.reload_from_disk_f5": "從磁碟重新讀取筆記和清單 (F5)",
   "window.reloaded": "已從磁碟重新讀取筆記",
-  "rich_editor.link_tooltip": "{}\n點選即可開啟"
+  "rich_editor.link_tooltip": "{}\n點選即可開啟",
+  "window.pin_to_screen": "貼到螢幕上",
+  "window.pinned_to_screen": "「{}」已貼到螢幕上",
+  "window.could_not_pin": "無法將筆記貼到螢幕上",
+  "stickers.close": "從螢幕上取下（筆記本身保留）",
+  "stickers.resize": "拖曳以調整大小",
+  "stickers.missing": "找不到筆記檔案：{}",
+  "stickers.save_error": "無法儲存：{}",
+  "stickers.remove": "從螢幕上取下",
+  "window.paragraph_style_hint": "段落樣式：內文或標題 1–6（Ctrl+Alt+0…6）",
+  "window.normal_text": "內文",
+  "window.heading_n": "標題 {}"
 }

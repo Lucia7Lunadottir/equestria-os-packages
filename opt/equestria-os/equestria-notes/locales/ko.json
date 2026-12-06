@@ -12,7 +12,6 @@
   "window.actions_source": "이 소스에 대한 작업",
   "window.add_your_own_notes_folder": "내 메모 폴더 추가",
   "window.bold_ctrl_b": "굵게 (Ctrl+B)",
-  "window.heading_click_change_level": "제목: 클릭하여 수준 변경",
   "window.tasks": "작업: {} / {}",
   "storage.notes": "메모",
   "library.notes_documents": "메모 (문서)",
@@ -75,5 +74,16 @@
   "window.reload": "새로 고침",
   "window.reload_from_disk_f5": "디스크에서 메모와 목록을 다시 읽기 (F5)",
   "window.reloaded": "디스크에서 메모를 다시 읽었습니다",
-  "rich_editor.link_tooltip": "{}\n클릭하여 열기"
+  "rich_editor.link_tooltip": "{}\n클릭하여 열기",
+  "window.pin_to_screen": "화면에 붙이기",
+  "window.pinned_to_screen": "‘{}’ 메모를 화면에 붙였습니다",
+  "window.could_not_pin": "메모를 화면에 붙이지 못했습니다",
+  "stickers.close": "화면에서 떼기 (메모는 그대로 남습니다)",
+  "stickers.resize": "끌어서 크기 조절",
+  "stickers.missing": "메모 파일을 찾을 수 없습니다: {}",
+  "stickers.save_error": "저장하지 못했습니다: {}",
+  "stickers.remove": "화면에서 떼기",
+  "window.paragraph_style_hint": "문단 스타일: 일반 텍스트 또는 제목 1–6 (Ctrl+Alt+0…6)",
+  "window.normal_text": "일반 텍스트",
+  "window.heading_n": "제목 {}"
 }

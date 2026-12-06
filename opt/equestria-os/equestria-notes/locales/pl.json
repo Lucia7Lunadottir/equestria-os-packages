@@ -12,7 +12,6 @@
   "window.actions_source": "Działania dla tego źródła",
   "window.add_your_own_notes_folder": "Dodaj własny folder z notatkami",
   "window.bold_ctrl_b": "Pogrubienie (Ctrl+B)",
-  "window.heading_click_change_level": "Nagłówek: klikaj, aby zmienić poziom",
   "window.tasks": "Zadania: {} z {}",
   "storage.notes": "Notatki",
   "library.notes_documents": "Notatki (Dokumenty)",
@@ -75,5 +74,16 @@
   "window.reload": "Odśwież",
   "window.reload_from_disk_f5": "Wczytaj ponownie notatkę i listę z dysku (F5)",
   "window.reloaded": "Notatka wczytana ponownie z dysku",
-  "rich_editor.link_tooltip": "{}\nKliknij, aby otworzyć"
+  "rich_editor.link_tooltip": "{}\nKliknij, aby otworzyć",
+  "window.pin_to_screen": "Przypnij do ekranu",
+  "window.pinned_to_screen": "„{}” przypięta do ekranu",
+  "window.could_not_pin": "Nie udało się przypiąć notatki do ekranu",
+  "stickers.close": "Usuń z ekranu (sama notatka zostanie)",
+  "stickers.resize": "Przeciągnij, aby zmienić rozmiar",
+  "stickers.missing": "Nie znaleziono pliku notatki: {}",
+  "stickers.save_error": "Nie udało się zapisać: {}",
+  "stickers.remove": "Usuń z ekranu",
+  "window.paragraph_style_hint": "Styl akapitu: zwykły tekst lub nagłówek 1–6 (Ctrl+Alt+0…6)",
+  "window.normal_text": "Zwykły tekst",
+  "window.heading_n": "Nagłówek {}"
 }

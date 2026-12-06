@@ -12,7 +12,6 @@
   "window.actions_source": "Actions for this source",
   "window.add_your_own_notes_folder": "Add your own notes folder",
   "window.bold_ctrl_b": "Bold (Ctrl+B)",
-  "window.heading_click_change_level": "Heading: click to change the level",
   "window.tasks": "Tasks: {} of {}",
   "storage.notes": "Notes",
   "library.notes_documents": "Notes (Documents)",
@@ -75,5 +74,16 @@
   "window.reload": "Reload",
   "window.reload_from_disk_f5": "Re-read the note and the list from disk (F5)",
   "window.reloaded": "Note reloaded from disk",
-  "rich_editor.link_tooltip": "{}\nClick to open"
+  "rich_editor.link_tooltip": "{}\nClick to open",
+  "window.pin_to_screen": "Pin to screen",
+  "window.pinned_to_screen": "“{}” pinned to the screen",
+  "window.could_not_pin": "Could not pin the note to the screen",
+  "stickers.close": "Remove from the screen (the note itself stays)",
+  "stickers.resize": "Drag to resize",
+  "stickers.missing": "Note file not found: {}",
+  "stickers.save_error": "Could not save: {}",
+  "stickers.remove": "Remove from screen",
+  "window.paragraph_style_hint": "Paragraph style: normal text or heading 1–6 (Ctrl+Alt+0…6)",
+  "window.normal_text": "Normal text",
+  "window.heading_n": "Heading {}"
 }

@@ -29,10 +29,11 @@ from pathlib import Path
 from .images import store_image
 from .library import EMPTY_HINT, NoteLibrary
 from .localization import catalog, live_i18n, tr
-from .markdown import count_tasks
+from .markdown import count_tasks, line_kind
 from .paths import CONFIG, FILES, GLOBAL
 from .rich_editor import RichEdit
 from .source_editor import MdHighlighter, NoteEdit
+from .stickers import pin_note
 from .storage import global_dir, note_title, read_text, write_text
 from .style import apply_theme
 
@@ -154,17 +155,22 @@ class MainWindow(QMainWindow):
         frow = QHBoxLayout()
         frow.setSpacing(6)
         self.fmt_btns = []
+        self.heading_btn = None
         for label, tip, key in (
                 ("B", tr("window.bold_ctrl_b"), "b"), ("I", tr("window.italic_ctrl_i"), "i"),
                 ("S", tr("window.strikethrough"), "s"), ("<>", tr("window.code"), "c"),
-                ("H", tr("window.heading_click_change_level"), "h"),
+                ("H", tr("window.paragraph_style_hint"), "h"),
                 ("•", tr("window.bulleted_list_tab_nested"), "ul"),
                 ("☑", tr("window.checklist_ctrl_shift_l"), "task"),
                 ("1.", tr("window.numbered_list"), "ol"), ("❝", tr("window.quote"), "quote"),
                 (tr("common.link"), tr("window.link_hint"), "link"),
                 ("🖼", tr("window.insert_picture_you_can_paste"), "img")):
             b = small_btn(label, tip=tip)
-            b.clicked.connect(lambda _=False, k=key: self._fmt(k))
+            if key == "h":   # как «Обычный текст ▾» в Google Docs: меню стилей абзаца
+                self.heading_btn = b
+                b.clicked.connect(self._heading_menu)
+            else:
+                b.clicked.connect(lambda _=False, k=key: self._fmt(k))
             self.fmt_btns.append(b)
             frow.addWidget(b)
         frow.addStretch()
@@ -206,6 +212,8 @@ class MainWindow(QMainWindow):
             sc("Ctrl+Shift+L", lambda: self._fmt("task"), w)
             sc("Ctrl+Return", self._toggle_here, w)
             sc("Ctrl+Enter", self._toggle_here, w)
+            for lvl in range(7):   # как в Google Docs: Ctrl+Alt+0 — обычный текст, 1…6 — заголовки
+                sc(f"Ctrl+Alt+{lvl}", lambda lvl=lvl: self._set_heading(lvl), w)
 
         self.timer = QTimer(self, interval=4000)
         self.timer.timeout.connect(self._tick)
@@ -274,6 +282,35 @@ class MainWindow(QMainWindow):
         if k in acts:
             acts[k]()
         ed.setFocus()
+
+    def _current_heading(self) -> int:
+        if self.active is self.rich:
+            return self.rich.heading_level()
+        kind = line_kind(self.editor.textCursor().block().text())
+        return int(kind[1]) if kind[:1] == "h" and kind[1:].isdigit() else 0
+
+    def _set_heading(self, lvl: int) -> None:
+        if not self.cur_path:
+            return
+        if self.active is self.rich:
+            self.rich.set_heading(lvl)
+        else:
+            self.editor.apply_marker(f"h{lvl}")
+        self.active.setFocus()
+
+    def _heading_menu(self) -> None:
+        """Стиль абзаца для строки с курсором (или всех выделенных строк)."""
+        menu = QMenu(self)
+        cur = self._current_heading()
+        for lvl in range(7):
+            text = tr("window.normal_text") if lvl == 0 else tr("window.heading_n", lvl)
+            act = live_i18n.call(menu.addAction, text)
+            act.setCheckable(True)
+            act.setChecked(lvl == cur)
+            act.setShortcut(QKeySequence(f"Ctrl+Alt+{lvl}"))
+            act.triggered.connect(lambda _=False, lvl=lvl: self._set_heading(lvl))
+        btn = self.heading_btn
+        menu.exec(btn.mapToGlobal(btn.rect().bottomLeft()))
 
     def _toggle_here(self) -> None:
         if self.active is self.rich:
@@ -634,6 +671,8 @@ class MainWindow(QMainWindow):
         if not path:
             return
         menu = QMenu(self)
+        live_i18n.call(menu.addAction, tr("window.pin_to_screen")).triggered.connect(lambda: self.pin_to_screen(path))
+        menu.addSeparator()
         live_i18n.call(menu.addAction, tr("window.rename_ellipsis")).triggered.connect(lambda: self.rename_note(path))
         live_i18n.call(menu.addAction, tr("window.show_folder")).triggered.connect(
             lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.dirname(path))))
@@ -643,6 +682,15 @@ class MainWindow(QMainWindow):
         menu.addSeparator()
         live_i18n.call(menu.addAction, tr("window.delete_file_ellipsis")).triggered.connect(lambda: self.delete_note(path))
         menu.exec(self.list.viewport().mapToGlobal(pos))
+
+    def pin_to_screen(self, path: str) -> None:
+        """Наклейка поверх всех окон с этой заметкой (правки на ней идут в тот же файл)."""
+        if path == self.cur_path:
+            self.save_note()   # наклейка читает файл — пусть увидит последние правки
+        if pin_note(path):
+            self._say(tr("window.pinned_to_screen", note_title(path)))
+        else:
+            self._say(tr("window.could_not_pin"))
 
     def _forget_file(self, path: str) -> None:
         if path == self.cur_path and not self._leave_ok():

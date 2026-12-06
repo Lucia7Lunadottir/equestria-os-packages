@@ -12,6 +12,10 @@ from .window import MainWindow
 
 
 def main() -> int:
+    if "--stickers" in sys.argv[1:]:
+        # наклейки — отдельный процесс: его окна живут в слое «поверх всех окон»
+        from .stickers import main as stickers_main
+        return stickers_main(sys.argv)
     app = QApplication(sys.argv)
     app.setApplicationName("Equestria Notes")
     app.setDesktopFileName("equestria-notes")

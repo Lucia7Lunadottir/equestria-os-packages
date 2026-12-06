@@ -148,10 +148,16 @@ class NoteEdit(QPlainTextEdit):
         first_kind = line_kind(doc.findBlockByNumber(nums[0]).text())
         edit = QTextCursor(doc)
         edit.beginEditBlock()
-        if kind == "h":
-            level = (int(first_kind[1]) + 1) % 4 if first_kind.startswith("h") else 1
+        if kind == "h" or kind.startswith("h") and kind[1:].isdigit():
+            if kind == "h":   # кнопка без уровня — следующий уровень по кругу (0…6)
+                level = (int(first_kind[1]) + 1) % 7 if first_kind.startswith("h") else 1
+            else:             # «h0»…«h6» — конкретный стиль абзаца
+                level = max(0, min(6, int(kind[1:])))
             for num in nums:
-                _ind, content = split_line(doc.findBlockByNumber(num).text())
+                text = doc.findBlockByNumber(num).text()
+                if not level and not line_kind(text).startswith("h"):
+                    continue   # «обычный текст» не трогает пункты списков и цитаты
+                _ind, content = split_line(text)
                 self._set_block(num, ("#" * level + " " + content) if level else content)
         else:
             remove = first_kind == kind

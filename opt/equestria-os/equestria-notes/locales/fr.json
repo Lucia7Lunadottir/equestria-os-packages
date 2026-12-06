@@ -12,7 +12,6 @@
   "window.actions_source": "Actions pour cette source",
   "window.add_your_own_notes_folder": "Ajouter votre dossier de notes",
   "window.bold_ctrl_b": "Gras (Ctrl+B)",
-  "window.heading_click_change_level": "Titre : cliquez pour changer le niveau",
   "window.tasks": "Tâches : {} sur {}",
   "storage.notes": "Notes",
   "library.notes_documents": "Notes (Documents)",
@@ -75,5 +74,16 @@
   "window.reload": "Recharger",
   "window.reload_from_disk_f5": "Relire la note et la liste depuis le disque (F5)",
   "window.reloaded": "Note rechargée depuis le disque",
-  "rich_editor.link_tooltip": "{}\nCliquer pour ouvrir"
+  "rich_editor.link_tooltip": "{}\nCliquer pour ouvrir",
+  "window.pin_to_screen": "Épingler à l’écran",
+  "window.pinned_to_screen": "« {} » épinglée à l’écran",
+  "window.could_not_pin": "Impossible d’épingler la note à l’écran",
+  "stickers.close": "Retirer de l’écran (la note est conservée)",
+  "stickers.resize": "Faites glisser pour redimensionner",
+  "stickers.missing": "Fichier de note introuvable : {}",
+  "stickers.save_error": "Impossible d’enregistrer : {}",
+  "stickers.remove": "Retirer de l’écran",
+  "window.paragraph_style_hint": "Style de paragraphe : texte normal ou titre 1–6 (Ctrl+Alt+0…6)",
+  "window.normal_text": "Texte normal",
+  "window.heading_n": "Titre {}"
 }

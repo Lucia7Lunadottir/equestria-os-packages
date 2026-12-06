@@ -27,6 +27,7 @@ from equestria_kit import qt as kit_qt
 from urllib.parse import unquote
 from .images import BULLETS, FSA, IMG_EXTS, MK, resolve_refs, store_image, store_qimage
 from .links import LinkFinder
+from .md_document import HeadingStyle, L_BULLET, L_LOOSE, MarkdownReader, MarkdownWriter
 from .localization import tr
 from .style import THEME
 
@@ -60,8 +61,6 @@ def draw_task_box(painter: QPainter, r: QRectF, checked: bool) -> None:
 # отметка в ячейке таблицы: «| [ ] |», «| [x] Сделано |» — в GFM это просто текст,
 # поэтому рисуем и переключаем её сами, а в файле она остаётся «[ ]» / «[x]»
 TABLE_TASK_RE = re.compile(r"^(\s*)\[([ xX])\]")
-# Qt при сохранении экранирует «[x]» в ячейке как «\[x]» — возвращаем как было
-ESCAPED_TABLE_TASK_RE = re.compile(r"(^|\|)([ \t]*)\\\[([ xX])\]", re.M)
 
 
 class RichEdit(QTextEdit):
@@ -69,7 +68,8 @@ class RichEdit(QTextEdit):
     # Qt 6 при чтении Markdown выбрасывает картинки с пустым описанием «![](файл)».
     # Пока заметка открыта в визуальном режиме, у таких картинок служебное описание,
     # при сохранении оно убирается — файл остаётся байт в байт прежним.
-    NOALT = "eq-noalt"
+    _reader: MarkdownReader | None = None   # общий на все редакторы (разбор markdown-it)
+    _writer = MarkdownWriter()
 
     def __init__(self):
         super().__init__()
@@ -92,8 +92,9 @@ class RichEdit(QTextEdit):
         base = QUrl.fromLocalFile(self.base_dir.rstrip("/\\") + "/")
         self.setUpdatesEnabled(False)
         doc.setBaseUrl(base)
-        md = re.sub(r"!\[\]\(", f"![{self.NOALT}](", resolve_refs(text, self.base_dir))
-        self.setMarkdown(md)
+        if RichEdit._reader is None:
+            RichEdit._reader = MarkdownReader()
+        RichEdit._reader.build(doc, resolve_refs(text, self.base_dir))
         doc.setBaseUrl(base)
         self._drop_stray_task_marks()
         self._restyle()
@@ -125,9 +126,8 @@ class RichEdit(QTextEdit):
                     nf = QTextCharFormat()
                     nf.setForeground(QColor(THEME["accent"]))
                     nf.setFontUnderline(True)
-                elif 0 < lvl <= 2:
-                    nf = QTextCharFormat()
-                    nf.setForeground(QColor(THEME["accent"]))
+                elif 0 < lvl <= HeadingStyle.LEVELS:
+                    nf = HeadingStyle.char_format(lvl)
                 if nf is not None:
                     jobs.append((fr.position(), fr.length(), nf))
                 it += 1
@@ -161,9 +161,8 @@ class RichEdit(QTextEdit):
 
     # --- картинки
     def markdown(self) -> str:
-        """Markdown документа без служебных описаний картинок."""
-        md = self.toMarkdown().replace(f"![{self.NOALT}](", "![](")
-        return ESCAPED_TABLE_TASK_RE.sub(r"\1\2[\3]", md)
+        """Markdown документа (своя запись: Qt toMarkdown() портил разметку)."""
+        return self._writer.write(self.document())
 
     # --- картинки: по ширине текста, как в Okular (но не больше натурального размера)
     def _natural_size(self, name: str):
@@ -350,7 +349,7 @@ class RichEdit(QTextEdit):
     def insert_image_rel(self, rel: str) -> None:
         fmt = QTextImageFormat()
         fmt.setName(rel)
-        fmt.setProperty(QTextFormat.Property.ImageAltText, self.NOALT)   # иначе после сохранения картинка «пропадёт»
+        fmt.setProperty(QTextFormat.Property.ImageAltText, "")
         self.textCursor().insertImage(fmt)
         self.fit_images()
 
@@ -437,22 +436,26 @@ class RichEdit(QTextEdit):
         self._stop_link_typing()
 
     # --- блоки
+    def heading_level(self) -> int:
+        return self.textCursor().blockFormat().headingLevel()
+
     def cycle_heading(self) -> None:
-        lvl = (self.textCursor().blockFormat().headingLevel() + 1) % 4
+        self.set_heading((self.heading_level() + 1) % (HeadingStyle.LEVELS + 1))
+
+    def set_heading(self, lvl: int) -> None:
+        """Стиль абзаца для выделенных строк: 0 — обычный текст, 1–6 — заголовок."""
+        lvl = max(0, min(HeadingStyle.LEVELS, lvl))
         c = self.textCursor()
         c.beginEditBlock()
         for b in self._sel_blocks():
             bf = b.blockFormat()
+            was_italic = HeadingStyle.is_italic(bf.headingLevel())
             bf.setHeadingLevel(lvl)
             bc = QTextCursor(b)
             bc.setBlockFormat(bf)
             bc.movePosition(QTextCursor.MoveOperation.StartOfBlock)
             bc.movePosition(QTextCursor.MoveOperation.EndOfBlock, QTextCursor.MoveMode.KeepAnchor)
-            f = QTextCharFormat()
-            f.setFontWeight(QFont.Weight.Bold if lvl else QFont.Weight.Normal)
-            f.setProperty(FSA, 4 - lvl if lvl else 0)
-            f.setForeground(QColor(THEME["accent"] if 0 < lvl <= 2 else THEME["text"]))
-            bc.mergeCharFormat(f)
+            bc.mergeCharFormat(HeadingStyle.char_format(lvl, was_italic))
         c.endEditBlock()
 
     def toggle_quote(self) -> bool:
@@ -525,6 +528,9 @@ class RichEdit(QTextEdit):
             mk = b.blockFormat().marker()
             lf = QTextListFormat()
             lf.setIndent(ind)
+            for prop in (L_BULLET, L_LOOSE):   # маркер «*»/«-» и плотность — как у исходного списка
+                if old.hasProperty(prop):
+                    lf.setProperty(prop, old.property(prop))
             lf.setStyle(BULLETS[(ind - 1) % 3] if old.style() in BULLETS else old.style())
             bc = QTextCursor(b)
             bc.createList(lf)

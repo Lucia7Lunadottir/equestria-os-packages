@@ -12,7 +12,6 @@
   "window.actions_source": "Aktionen für diese Quelle",
   "window.add_your_own_notes_folder": "Eigenen Notizordner hinzufügen",
   "window.bold_ctrl_b": "Fett (Strg+B)",
-  "window.heading_click_change_level": "Überschrift: klicken, um die Ebene zu ändern",
   "window.tasks": "Aufgaben: {} von {}",
   "storage.notes": "Notizen",
   "library.notes_documents": "Notizen (Dokumente)",
@@ -75,5 +74,16 @@
   "window.reload": "Neu laden",
   "window.reload_from_disk_f5": "Notiz und Liste neu von der Festplatte lesen (F5)",
   "window.reloaded": "Notiz neu von der Festplatte geladen",
-  "rich_editor.link_tooltip": "{}\nKlicken zum Öffnen"
+  "rich_editor.link_tooltip": "{}\nKlicken zum Öffnen",
+  "window.pin_to_screen": "Auf dem Bildschirm anheften",
+  "window.pinned_to_screen": "„{}“ auf dem Bildschirm angeheftet",
+  "window.could_not_pin": "Notiz konnte nicht angeheftet werden",
+  "stickers.close": "Vom Bildschirm entfernen (die Notiz bleibt)",
+  "stickers.resize": "Ziehen, um die Größe zu ändern",
+  "stickers.missing": "Notizdatei nicht gefunden: {}",
+  "stickers.save_error": "Speichern fehlgeschlagen: {}",
+  "stickers.remove": "Vom Bildschirm entfernen",
+  "window.paragraph_style_hint": "Absatzformat: Normaler Text oder Überschrift 1–6 (Strg+Alt+0…6)",
+  "window.normal_text": "Normaler Text",
+  "window.heading_n": "Überschrift {}"
 }

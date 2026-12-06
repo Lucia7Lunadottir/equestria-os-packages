@@ -12,7 +12,6 @@
   "window.actions_source": "此来源的操作",
   "window.add_your_own_notes_folder": "添加自己的笔记文件夹",
   "window.bold_ctrl_b": "粗体（Ctrl+B）",
-  "window.heading_click_change_level": "标题：点击切换级别",
   "window.tasks": "任务：{}/{}",
   "storage.notes": "笔记",
   "library.notes_documents": "笔记（文档）",
@@ -75,5 +74,16 @@
   "window.reload": "刷新",
   "window.reload_from_disk_f5": "从磁盘重新读取笔记和列表 (F5)",
   "window.reloaded": "已从磁盘重新读取笔记",
-  "rich_editor.link_tooltip": "{}\n点击打开"
+  "rich_editor.link_tooltip": "{}\n点击打开",
+  "window.pin_to_screen": "贴到屏幕上",
+  "window.pinned_to_screen": "“{}”已贴到屏幕上",
+  "window.could_not_pin": "无法将笔记贴到屏幕上",
+  "stickers.close": "从屏幕上取下（笔记本身保留）",
+  "stickers.resize": "拖动以调整大小",
+  "stickers.missing": "找不到笔记文件：{}",
+  "stickers.save_error": "无法保存：{}",
+  "stickers.remove": "从屏幕上取下",
+  "window.paragraph_style_hint": "段落样式：正文或标题 1–6（Ctrl+Alt+0…6）",
+  "window.normal_text": "正文",
+  "window.heading_n": "标题 {}"
 }
