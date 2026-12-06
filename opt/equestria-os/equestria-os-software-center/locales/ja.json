@@ -188,5 +188,6 @@
   "ui.storecat.internet": "インターネット",
   "ui.storecat.media": "メディア",
   "ui.storecat.graphics": "グラフィックス",
-  "ui.storecat.drivers": "ドライバー"
+  "ui.storecat.drivers": "ドライバー",
+  "ui.pypi_rebuild_desc": "以前の Python 向けにビルドされた PyPI パッケージ — 再ビルドが必要です"
 }

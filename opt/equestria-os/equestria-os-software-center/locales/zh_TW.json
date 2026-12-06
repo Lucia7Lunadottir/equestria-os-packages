@@ -188,5 +188,6 @@
   "ui.storecat.internet": "網際網路",
   "ui.storecat.media": "媒體",
   "ui.storecat.graphics": "圖形",
-  "ui.storecat.drivers": "驅動程式"
+  "ui.storecat.drivers": "驅動程式",
+  "ui.pypi_rebuild_desc": "為舊版 Python 建置的 PyPI 套件——需要重新建置"
 }

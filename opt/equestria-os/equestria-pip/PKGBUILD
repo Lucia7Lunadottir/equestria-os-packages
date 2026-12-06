@@ -1,0 +1,25 @@
+# Maintainer: Equestria OS
+pkgname=equestria-pip
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Install PyPI packages as real pacman packages (tracked, removable, no system breakage)"
+arch=('any')
+url="https://github.com/Lucia7Lunadottir"
+license=('GPL-3.0-or-later')
+depends=('python' 'python-pip' 'python-installer' 'python-packaging' 'equestria-qt-kit>=1.5-2' 'sudo' 'fakeroot' 'polkit' 'libnotify')
+optdepends=('base-devel: build projects that ship only source code (C extensions)')
+
+package() {
+    local libdir="$pkgdir/usr/lib/equestria-pip"
+    install -Dm755 "$startdir/equestria_pip.py" "$libdir/equestria_pip.py"
+    for f in "$startdir"/equestria_pip_app/*.py; do
+        install -Dm644 "$f" "$libdir/equestria_pip_app/$(basename "$f")"
+    done
+    install -d "$pkgdir/usr/bin"
+    ln -s /usr/lib/equestria-pip/equestria_pip.py "$pkgdir/usr/bin/equestria-pip"
+    for f in "$startdir"/locales/*.json; do
+        install -Dm644 "$f" "$pkgdir/usr/share/equestria-pip/locales/$(basename "$f")"
+    done
+    # после обновления Python предупредить, какие пакеты из PyPI пересобрать
+    install -Dm644 "$startdir/equestria-pip-python.hook" "$pkgdir/usr/share/libalpm/hooks/equestria-pip-python.hook"
+}

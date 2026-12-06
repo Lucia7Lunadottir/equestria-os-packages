@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
     QStyleOptionViewItem, QVBoxLayout, QWidget,
 )
 
+from platform_profile import Feature, current_platform
 from base_module import BaseModule
 # Запуск из исходников: соседний equestria-qt-kit новее установленного (нужен live_i18n)
 import os as _os, sys as _sys
@@ -162,6 +163,8 @@ class NotInstalledWidget(QWidget):
             pass
         pkg = pkg_name
         self._install_btn.clicked.connect(lambda: self._install(pkg))
+        # SteamOS: ставить пакеты отсюда нельзя — только подсказка, без кнопки
+        self._install_btn.setVisible(current_platform().allows(Feature.PACKAGES))
 
     def _install(self, pkg: str):
         import shutil
@@ -371,7 +374,8 @@ class SettingsWindow(QMainWindow):
                             and cls.module_id):
                         instance = cls(self.t, self.base_path)
                         instance.current_lang = self.current_lang
-                        modules.append(instance)
+                        if instance.allowed_on_platform():   # SteamOS: опасного нет совсем
+                            modules.append(instance)
                         break
             except Exception as e:
                 print(f"[settings] failed to load module {path}: {e}")

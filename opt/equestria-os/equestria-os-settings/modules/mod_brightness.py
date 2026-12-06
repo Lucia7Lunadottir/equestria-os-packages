@@ -28,6 +28,7 @@ from PyQt6.QtWidgets import (
 )
 
 from base_module import BaseModule
+from platform_profile import Feature, current_platform
 try:
     import equestria_kit  # noqa: F401
 except ImportError:  # запуск из исходников, пакет equestria-qt-kit не установлен
@@ -489,7 +490,8 @@ class _DetectWorker(QObject):
             "xrandr": _list_xrandr_outputs(),
             "is_wayland": _is_wayland_session(),
             "ddc": [],
-            "grub_available": _grub_available(),
+            # SteamOS: загрузчик принадлежит Valve — параметр ядра не предлагаем
+            "grub_available": _grub_available() and current_platform().allows(Feature.BOOTLOADER),
             "grub_recommended": _backlight_param_recommended(),
             "grub_cmdline": _read_grub_cmdline(),
             "grub_running_params": _read_running_cmdline_params(),

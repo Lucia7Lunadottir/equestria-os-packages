@@ -188,5 +188,6 @@
   "ui.storecat.internet": "Интернет",
   "ui.storecat.media": "Мультимедиа",
   "ui.storecat.graphics": "Графика",
-  "ui.storecat.drivers": "Драйверы"
+  "ui.storecat.drivers": "Драйверы",
+  "ui.pypi_rebuild_desc": "Пакет из PyPI собран под прежнюю версию Python — нужно пересобрать"
 }

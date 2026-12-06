@@ -450,6 +450,26 @@ class ForeignUpdatesLoader(SafeThread):
         self.loaded.emit(items)
 
 
+class PypiRebuildLoader(SafeThread):
+    """Пакеты из PyPI (equestria-pip), собранные под прежнюю версию Python: после её
+    обновления они перестают находиться и требуют пересборки. Итог — [{"name", "version"}]."""
+    loaded = pyqtSignal(list)
+
+    def run(self):
+        items = []
+        if shutil.which("equestria-pip"):
+            try:
+                res = subprocess.run(["equestria-pip", "stale"], capture_output=True, text=True, timeout=60)
+                for line in res.stdout.splitlines():
+                    try:
+                        items.append(json.loads(line))
+                    except ValueError:
+                        continue
+            except (OSError, subprocess.SubprocessError):
+                pass
+        self.loaded.emit(items)
+
+
 class PacmanInfoLoader(SafeThread):
     """Fetches a single package description via `pacman -Si`.
 

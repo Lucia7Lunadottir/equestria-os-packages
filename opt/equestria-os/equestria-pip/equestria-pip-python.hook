@@ -1,0 +1,9 @@
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = python
+
+[Action]
+Description = Checking PyPI packages built by equestria-pip...
+When = PostTransaction
+Exec = /usr/bin/equestria-pip check-python

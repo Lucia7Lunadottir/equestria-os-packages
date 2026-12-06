@@ -1,10 +1,12 @@
 """Software Center — embeds the real equestria-os-software-center UI."""
 
 from embedded_module import EmbeddedAppModule
+from platform_profile import Feature
 
 
 class SoftwareCenterModule(EmbeddedAppModule):
     module_id = "mod_software_center"
+    required_features = (Feature.PACKAGES,)   # SteamOS: страницы нет совсем
     display_name_key = "module.software_center.name"
     description_key = "module.software_center.desc"
     category = "software"

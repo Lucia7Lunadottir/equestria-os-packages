@@ -188,5 +188,6 @@
   "ui.storecat.internet": "Internet",
   "ui.storecat.media": "Multimédia",
   "ui.storecat.graphics": "Graphisme",
-  "ui.storecat.drivers": "Pilotes"
+  "ui.storecat.drivers": "Pilotes",
+  "ui.pypi_rebuild_desc": "Paquet PyPI construit pour l’ancien Python — à reconstruire"
 }

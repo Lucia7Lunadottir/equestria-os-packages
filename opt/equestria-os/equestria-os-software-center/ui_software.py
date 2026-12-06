@@ -470,9 +470,9 @@ class AppDetailWidget(QWidget):
 
         # Задаем приоритет и красивые названия
         source_labels = {"pacman": "Pacman (System)", "flatpak": "Flatpak (Flathub)", "aur": "AUR (Community)",
-                         "foreign": "DEB/RPM"}
+                         "foreign": "DEB/RPM", "pypi": "PyPI (equestria-pip)"}
 
-        for src in ["pacman", "flatpak", "aur", "foreign"]:
+        for src in ["pypi", "pacman", "flatpak", "aur", "foreign"]:
             if src in alts_dict:
                 self.combo_source_selector.addItem(source_labels[src], src)
                 if src == default_source:

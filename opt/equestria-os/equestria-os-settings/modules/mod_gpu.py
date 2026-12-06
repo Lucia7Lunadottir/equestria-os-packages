@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
 )
 
 from base_module import BaseModule
+from platform_profile import Feature
 try:
     import equestria_kit  # noqa: F401
 except ImportError:  # запуск из исходников, пакет equestria-qt-kit не установлен
@@ -526,18 +527,19 @@ class GpuModule(BaseModule):
 
         self._build_gpu_info_card(layout)
         self._build_graphics_status_card(layout)
-        self._build_stability_card(layout)
+        # SteamOS: сторож дисплея (Direct Scanout + перезапуск KWin) и драйверы — не трогаем
+        self.platform_section(layout, Feature.DISPLAY_WATCHDOG, self._build_stability_card)
         self._build_resource_guard_card(layout)
-        self._build_driver_status_card(layout)
-        self._build_driver_actions_card(layout)
-        self._build_driver_cache_card(layout)
+        self.platform_section(layout, Feature.GPU_DRIVERS, self._build_driver_status_card)
+        self.platform_section(layout, Feature.GPU_DRIVERS, self._build_driver_actions_card)
+        self.platform_section(layout, Feature.GPU_DRIVERS, self._build_driver_cache_card)
         layout.addStretch()
 
         # Менеджер видеокарт (equestria-gpu) — драйвер и диагностика для каждой карты.
         # Есть он — две вкладки, а карточки «Статус драйвера» и «Действия» здесь
         # только скрываются (их делает менеджер точнее, по каждой карте; код и
         # данные остаются). Нет — модуль такой же, как раньше.
-        self._gpu_panel = _load_gpu_panel()
+        self._gpu_panel = _load_gpu_panel() if self.allows(Feature.GPU_DRIVERS) else None
         if self._gpu_panel is None:
             layout.insertWidget(0, self._title_lbl)
             layout.insertWidget(1, self._desc_lbl)

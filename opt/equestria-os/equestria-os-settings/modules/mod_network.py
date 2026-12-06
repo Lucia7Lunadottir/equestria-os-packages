@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
 )
 
 from base_module import BaseModule
+from platform_profile import Feature
 try:
     import equestria_kit  # noqa: F401
 except ImportError:  # запуск из исходников, пакет equestria-qt-kit не установлен
@@ -618,11 +619,12 @@ class NetworkModule(BaseModule):
         layout.addWidget(self._desc_lbl)
 
         self._build_status_card(layout)
-        self._build_wifi_driver_card(layout)
+        # SteamOS: modprobe.d/udev/перезагрузка драйвера и sysctl — не трогаем
+        self.platform_section(layout, Feature.KERNEL_TUNING, self._build_wifi_driver_card)
         self._build_dns_card(layout)
-        self._build_tcp_card(layout)
+        self.platform_section(layout, Feature.KERNEL_TUNING, self._build_tcp_card)
         self._build_wifi_card(layout)
-        self._build_ipv6_card(layout)
+        self.platform_section(layout, Feature.KERNEL_TUNING, self._build_ipv6_card)
         self._build_speedtest_card(layout)
 
         layout.addStretch()

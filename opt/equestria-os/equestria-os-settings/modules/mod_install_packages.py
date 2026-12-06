@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
 )
 
 from base_module import BaseModule
+from platform_profile import Feature
 try:
     import equestria_kit  # noqa: F401
 except ImportError:  # запуск из исходников, пакет equestria-qt-kit не установлен
@@ -303,6 +304,7 @@ class _PackageCard(QFrame):
 
 class InstallPackagesModule(BaseModule):
     module_id = "mod_install_packages"
+    required_features = (Feature.PACKAGES,)   # SteamOS: страницы нет совсем
     display_name_key = "module.install_pkgs.name"
     description_key = "module.install_pkgs.desc"
     category = "software"

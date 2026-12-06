@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
 )
 
 from base_module import BaseModule
+from platform_profile import Feature
 try:
     import equestria_kit  # noqa: F401
 except ImportError:  # запуск из исходников, пакет equestria-qt-kit не установлен
@@ -415,7 +416,8 @@ class SoundModule(BaseModule):
         texts.addWidget(detail)
         h.addWidget(dot, 0, Qt.AlignmentFlag.AlignTop)
         h.addLayout(texts, 1)
-        if c.fix:
+        # SteamOS: исправления, которые ставят пакеты, не предлагаем
+        if c.fix and (c.fix[1] != "pkgs" or self.allows(Feature.PACKAGES)):
             btn = QPushButton(c.fix[0])
             kit_qt.style(btn, _BTN)
             btn.clicked.connect(lambda _=False, fx=c.fix: self.run_fix(fx))

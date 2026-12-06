@@ -1,10 +1,12 @@
 """Mirror Manager — embeds the real pg-rankmirrors UI."""
 
 from embedded_module import EmbeddedAppModule
+from platform_profile import Feature
 
 
 class MirrorsModule(EmbeddedAppModule):
     module_id = "mod_mirrors"
+    required_features = (Feature.PACKAGES,)   # SteamOS: страницы нет совсем
     display_name_key = "module.mirrors.name"
     description_key = "module.mirrors.desc"
     category = "system"

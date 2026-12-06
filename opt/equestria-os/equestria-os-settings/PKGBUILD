@@ -1,7 +1,7 @@
 # Maintainer: Equestria OS Team
 
 pkgname=equestria-os-settings
-pkgver=1.12.0
+pkgver=1.13.0
 pkgrel=1
 pkgdesc="Unified settings panel for Equestria OS — all system tools in one place"
 arch=('any')
@@ -44,7 +44,7 @@ package() {
     install -dm755 "$_lib"
 
     # Core Python files
-    for f in main.py app.py base_module.py embedded_module.py style.qss \
+    for f in main.py app.py base_module.py embedded_module.py platform_profile.py style.qss \
               equestria_cyrillic.ttf equestria-os-settings.png packages.json; do
         install -Dm644 "$startdir/$f" "$_lib/$f"
     done

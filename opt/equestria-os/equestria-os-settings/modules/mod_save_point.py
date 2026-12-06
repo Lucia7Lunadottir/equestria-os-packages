@@ -1,10 +1,12 @@
 """Save Point — embeds the real equestria-os-save-point UI."""
 
 from embedded_module import EmbeddedAppModule
+from platform_profile import Feature
 
 
 class SavePointModule(EmbeddedAppModule):
     module_id = "mod_save_point"
+    required_features = (Feature.SNAPSHOTS,)   # SteamOS: страницы нет совсем
     display_name_key = "module.save_point.name"
     description_key = "module.save_point.desc"
     category = "system"

@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
 )
 
 from base_module import BaseModule
+from platform_profile import Feature
 try:
     import equestria_kit  # noqa: F401
 except ImportError:  # запуск из исходников, пакет equestria-qt-kit не установлен
@@ -127,6 +128,7 @@ class _AutoInstallFetcher(QObject):
 
 class AutoUpdateModule(BaseModule):
     module_id = "mod_auto_update"
+    required_features = (Feature.PACKAGES,)   # SteamOS: страницы нет совсем
     display_name_key = "module.auto_update.name"
     description_key = "module.auto_update.desc"
     category = "system"

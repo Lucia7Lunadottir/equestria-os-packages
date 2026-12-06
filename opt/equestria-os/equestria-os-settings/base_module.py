@@ -1,6 +1,8 @@
 import shutil
 from abc import ABC, abstractmethod
-from PyQt6.QtWidgets import QWidget
+from PyQt6.QtWidgets import QVBoxLayout, QWidget
+
+from platform_profile import current_platform
 
 
 class BaseModule(ABC):
@@ -19,6 +21,9 @@ class BaseModule(ABC):
     sort_order: int = 99          # order within category (lower = higher up)
     required_binary: str = ""     # e.g. "/usr/bin/pg-update"; "" = always available
     package_name: str = ""        # e.g. "equestria-os-disk-manager" for install hint
+    # Feature.* из platform_profile: если платформа (SteamOS) запрещает хоть одно —
+    # модуля нет в списке совсем. Точечно внутри модуля — allows() / platform_section().
+    required_features: tuple = ()
 
     def __init__(self, t_func, base_path: str):
         """
@@ -49,6 +54,26 @@ class BaseModule(ABC):
 
     def apply_language(self) -> None:
         """Called when the user changes language. Re-translate widget text."""
+
+    def allowed_on_platform(self) -> bool:
+        """Можно ли показывать модуль на этой платформе (SteamOS прячет опасное)."""
+        return current_platform().allows_all(self.required_features)
+
+    @staticmethod
+    def allows(feature: str) -> bool:
+        return current_platform().allows(feature)
+
+    def platform_section(self, parent_layout, feature: str, build) -> QWidget:
+        """Секция модуля, которую платформа может запретить. Строится всегда — код
+        обновления состояния обращается к её полям, — но на запрещающей платформе
+        не показывается (и show() карточки внутри её не вернёт)."""
+        holder = QWidget()
+        lay = QVBoxLayout(holder)
+        lay.setContentsMargins(0, 0, 0, 0)
+        build(lay)
+        parent_layout.addWidget(holder)
+        holder.setVisible(self.allows(feature))
+        return holder
 
     def is_available(self) -> bool:
         """Returns True if the required binary is installed."""

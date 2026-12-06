@@ -20,7 +20,7 @@ from utils import (flathub_install_scope, FLATPAK_APPSTREAM, cleanup_screenshot_
                    parse_flatpakref_uri, FLATPAKREF_SCHEMES, normalize_key, merge_packages,
                    _GENERIC_PACMAN_DESC, guess_cat)
 from workers import (stop_all_threads, AppStoreLoader, FlatpakLoader, FlatpakRefResolveThread,
-                     AURSearchThread, AURPopularLoader, AURUpgradableLoader, ForeignUpdatesLoader, RepoUpdatesLoader,
+                     AURSearchThread, AURPopularLoader, AURUpgradableLoader, ForeignUpdatesLoader, PypiRebuildLoader, RepoUpdatesLoader,
                      ScreenshotDownloadThread, LocalAppStreamLoader,
                      PacmanInfoLoader)
 from ui_software import Ui_SoftwareCenter, EssentialAppRow, StoreAppRow, AppDetailWidget
@@ -265,6 +265,10 @@ class main_app(QMainWindow, Ui_SoftwareCenter):
         self.foreign_updates: list = []
         self._load_foreign_updates()
 
+        # Пакеты из PyPI (equestria-pip) после обновления Python — пересобрать
+        self.pypi_stale: list = []
+        self._load_pypi_stale()
+
         self._flatpak_watcher = QFileSystemWatcher()
         flatpak_dir = os.path.dirname(FLATPAK_APPSTREAM)
         if os.path.exists(flatpak_dir):
@@ -423,6 +427,9 @@ class main_app(QMainWindow, Ui_SoftwareCenter):
 
     def _compute_status(self, pkg):
         """Sets pkg.status from the current installed/upgradable system state."""
+        if pkg.source_type == "pypi":   # в списке — только те, что надо пересобрать
+            pkg.status = "upgradable" if any(u["name"] == pkg.name for u in self.pypi_stale) else "installed"
+            return
         if pkg.source_type == "foreign":   # DEB/RPM: установлена (в этом списке — только с обновлением)
             pkg.status = "upgradable" if any(u["name"] == pkg.name for u in self.foreign_updates) else "installed"
             return
@@ -906,6 +913,14 @@ class main_app(QMainWindow, Ui_SoftwareCenter):
                 pkg.status = "upgradable"
                 pkg.category = guess_cat(u["name"])
                 self.filtered_store_packages.append(pkg)
+            for u in self.pypi_stale:
+                if query and query not in u["name"].lower():
+                    continue
+                pkg = StoreData(u["name"], u["version"], self.t("ui.pypi_rebuild_desc"), "PyPI",
+                                source_type="pypi")
+                pkg.status = "upgradable"
+                pkg.category = guess_cat(u["name"])
+                self.filtered_store_packages.append(pkg)
 
         self.current_page = 1
         self.render_store_page()
@@ -938,6 +953,16 @@ class main_app(QMainWindow, Ui_SoftwareCenter):
         self._foreign_loader = ForeignUpdatesLoader()
         self._foreign_loader.loaded.connect(self._on_foreign_updates_loaded)
         self._foreign_loader.start()
+
+    def _load_pypi_stale(self):
+        self._pypi_loader = PypiRebuildLoader()
+        self._pypi_loader.loaded.connect(self._on_pypi_stale_loaded)
+        self._pypi_loader.start()
+
+    def _on_pypi_stale_loaded(self, items):
+        self.pypi_stale = items
+        if self._current_source == "updates":
+            self.filter_store()
 
     def _on_foreign_updates_loaded(self, items):
         self.foreign_updates = items
@@ -1299,7 +1324,10 @@ class main_app(QMainWindow, Ui_SoftwareCenter):
 
     def install_package(self, pkg):
         conflicts = None  # only pacman installs can offer to overwrite files
-        if pkg.source_type == "foreign":
+        if pkg.source_type == "pypi":
+            # пересборка под новый Python: собирает equestria-pip, пароль — окном (pkexec)
+            program, args, elevated = "equestria-pip", ["rebuild"], False
+        elif pkg.source_type == "foreign":
             # DEB/RPM: скачивание с сайта производителя и установка — в equestria-installer
             # (он сам запрашивает пароль через pkexec)
             program, args, elevated = "equestria-installer", ["--update-foreign", pkg.name], False
@@ -1369,6 +1397,9 @@ class main_app(QMainWindow, Ui_SoftwareCenter):
         if pkg.source_type == "foreign":
             self.foreign_updates = [u for u in self.foreign_updates if u["name"] != pkg.name]
             self._load_foreign_updates()
+        if pkg.source_type == "pypi":
+            self.pypi_stale = []
+            self._load_pypi_stale()
         self.refresh_system_status()
         self._compute_status(pkg)
         self.load_essentials_csv()
@@ -1621,6 +1652,13 @@ class main_app(QMainWindow, Ui_SoftwareCenter):
                 "  fi; "
                 "fi; "
                 "rm -f \"$LOG\"; echo; "
+                # пришёл новый Python — пакеты из PyPI (equestria-pip) пересобрать сразу
+                "if command -v equestria-pip >/dev/null 2>&1; then "
+                "  if [ -n \"$(equestria-pip stale)\" ]; then "
+                "    echo '==> Rebuilding PyPI packages for the new Python (equestria-pip)...'; echo; "
+                "    equestria-pip rebuild; echo; "
+                "  fi; "
+                "fi; "
             )
 
         if do_aur:
