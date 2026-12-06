@@ -154,6 +154,23 @@ class App:
         explicit = self.pacman.explicit()
         return self._apply(plan, {canon(n) for n in names if package_name(n) in explicit}, rels)
 
+    def plan_json(self, specs: list[str]) -> int:
+        """Для мастера AppInstaller: что будет сделано, одной строкой JSON (ничего не ставит)."""
+        try:
+            plan = self.resolver.plan(specs)
+        except ResolveError as e:
+            self.say(json.dumps({"error": str(tr(e.key, *e.args_))}, ensure_ascii=False))
+            return 1
+        req = set(plan.requested)
+        self.say(json.dumps({
+            "requested": [{"name": d.name, "version": d.version, "summary": d.summary}
+                          for d in plan.build if canon(d.name) in req]
+                         + [{"name": n, "package": plan.system[n]} for n in plan.requested if n in plan.system],
+            "build": [{"name": d.name, "version": d.version, "package": package_name(d.name)} for d in plan.build],
+            "repos": sorted({p for p in plan.system.values() if p not in self.pacman.installed}),
+        }, ensure_ascii=False))
+        return 0
+
     def stale_json(self) -> int:
         """Для «Центра приложений»: по строке JSON на пакет, который надо пересобрать."""
         for p in self.stale():
@@ -209,13 +226,15 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("check-python")   # служебная: хук pacman после обновления Python
     sub.add_parser("notify-rebuild")   # служебная: уведомление с кнопкой в сессии пользователя
     sub.add_parser("stale")            # служебная: JSON для «Центра приложений»
+    pl = sub.add_parser("plan")        # служебная: план в JSON для мастера AppInstaller
+    pl.add_argument("specs", nargs="+")
     a = p.parse_args(argv)
     app = App()
     try:
         return {"install": lambda: app.install(a.specs), "remove": lambda: app.remove(a.names),
                 "list": app.list, "upgrade": lambda: app.upgrade(a.names), "rebuild": app.rebuild,
                 "check-python": app.check_python, "notify-rebuild": app.notify_rebuild,
-                "stale": app.stale_json}[a.cmd]()
+                "stale": app.stale_json, "plan": lambda: app.plan_json(a.specs)}[a.cmd]()
     except KeyboardInterrupt:
         return 130
 

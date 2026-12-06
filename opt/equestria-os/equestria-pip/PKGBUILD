@@ -1,6 +1,6 @@
 # Maintainer: Equestria OS
 pkgname=equestria-pip
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc="Install PyPI packages as real pacman packages (tracked, removable, no system breakage)"
 arch=('any')

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-wheel+zip">
+    <comment>Python package (wheel)</comment>
+    <comment xml:lang="ru">Пакет Python (wheel)</comment>
+    <comment xml:lang="de">Python-Paket (Wheel)</comment>
+    <comment xml:lang="fr">Paquet Python (wheel)</comment>
+    <comment xml:lang="es">Paquete de Python (wheel)</comment>
+    <comment xml:lang="pt">Pacote Python (wheel)</comment>
+    <comment xml:lang="pl">Pakiet Pythona (wheel)</comment>
+    <comment xml:lang="uk">Пакет Python (wheel)</comment>
+    <comment xml:lang="zh">Python 软件包（wheel）</comment>
+    <comment xml:lang="zh_TW">Python 套件（wheel）</comment>
+    <comment xml:lang="ja">Python パッケージ（wheel）</comment>
+    <comment xml:lang="ko">Python 패키지 (wheel)</comment>
+    <sub-class-of type="application/zip"/>
+    <glob pattern="*.whl"/>
+    <icon name="text-x-python"/>
+  </mime-type>
+</mime-info>

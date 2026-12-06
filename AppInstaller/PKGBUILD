@@ -1,18 +1,19 @@
 pkgname=equestria-installer
-pkgver=2.0.1
-pkgrel=3
-pkgdesc="Graphical local package installer for Equestria OS: pacman, DEB, RPM and Flatpak packages, with updates for DEB/RPM apps"
+pkgver=2.1.0
+pkgrel=1
+pkgdesc="Graphical local package installer for Equestria OS: pacman, DEB, RPM, Flatpak and Python (.whl) packages, with updates for DEB/RPM apps"
 arch=('any')
 url="https://github.com/Lucia7Lunadottir"
 license=('GPL-3.0-or-later')
 depends=('python' 'python-pyqt6' 'equestria-qt-kit>=1.3' 'polkit' 'tar' 'libarchive' 'zstd' 'pacman')
-optdepends=('flatpak: install .flatpak/.flatpakref packages')
+optdepends=('flatpak: install .flatpak/.flatpakref packages'
+            'equestria-pip: install Python packages (.whl) — the wizard can install it itself')
 install=equestria-installer.install
 
 package() {
     local _lib="$pkgdir/usr/lib/equestria-installer"
     local f
-    for f in installer.py install_wizard.py foreign_apps.py foreign_cli.py sources.py pkgmeta.py ui_common.py Installer.svg; do
+    for f in installer.py install_wizard.py python_page.py foreign_apps.py foreign_cli.py sources.py pkgmeta.py ui_common.py Installer.svg; do
         install -Dm644 "$startdir/$f" "$_lib/$f"
     done
     for f in "$startdir"/locales/*.json; do
@@ -28,4 +29,7 @@ package() {
 
     install -Dm644 "$startdir/equestria-installer.desktop" "$pkgdir/usr/share/applications/equestria-installer.desktop"
     install -Dm644 "$startdir/Installer.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/equestria-installer.svg"
+    # .whl — свой тип файла (иначе это просто zip): двойной щелчок открывает мастер.
+    # Отдельный файл: equestria-pkg.xml на установленных системах лежит без владельца.
+    install -Dm644 "$startdir/equestria-python-wheel.xml" "$pkgdir/usr/share/mime/packages/equestria-python-wheel.xml"
 }

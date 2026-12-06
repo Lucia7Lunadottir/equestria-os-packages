@@ -2,12 +2,13 @@
 """Установщик пакетов Equestria OS.
 
 Мастер установки, как в Windows: шаг за шагом.
-    equestria-installer <файл>   сразу к установке файла (.pkg.tar.zst, .deb, .rpm, .flatpak, .flatpakref)
+    equestria-installer <файл>   сразу к установке файла (.pkg.tar.zst, .deb, .rpm, .flatpak, .flatpakref, .whl)
     equestria-installer          первая страница: установить из файла или обновить/удалить программу DEB/RPM
     equestria-installer --list-foreign-updates / --update-foreign [имя ...]   без окна (Software Center)
 
 Модули лежат рядом (после установки — /usr/lib/equestria-installer):
     install_wizard.py  страницы мастера
+    python_page.py     страница «Пакет Python» для .whl (ставит equestria-pip)
     foreign_apps.py    установленные программы DEB/RPM: проверка обновлений, скачивание
     foreign_cli.py     то же без окна — для кнопки «Обновить систему» в Software Center
     sources.py         репозитории производителей (APT/YUM): версии и скачивание

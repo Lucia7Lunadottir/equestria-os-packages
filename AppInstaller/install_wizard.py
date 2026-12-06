@@ -4,6 +4,7 @@
   установить из файла   Выбор → Установка → Готово
                         (.pkg.tar.zst/.pkg.tar.xz — pacman, .deb/.rpm — foreign_bridge.py,
                          .flatpak/.flatpakref — flatpak)
+                        .whl: Выбор → Пакет Python → Установка → Готово (equestria-pip)
   обновить или удалить  Выбор → Программы DEB/RPM → Загрузка → Установка → Готово
                                                   → Удаление → Готово
 """
@@ -22,15 +23,16 @@ from PyQt6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDialogButtonBox,
                              QTreeWidgetItem, QVBoxLayout, QWidget, QWizard, QWizardPage)
 
 from foreign_apps import Download, InstalledPackage, UpdateCheck
+from python_page import WHEEL_EXT, PythonPackagePage
 from ui_common import BRIDGE, colored, tr, catalog, live_i18n, ui_call
 
 PACMAN_EXT = (".pkg.tar.zst", ".pkg.tar.xz")
 FOREIGN_EXT = (".deb", ".rpm")
 FLATPAK_EXT = (".flatpak", ".flatpakref")
-SUPPORTED_EXT = PACMAN_EXT + FOREIGN_EXT + FLATPAK_EXT
+SUPPORTED_EXT = PACMAN_EXT + FOREIGN_EXT + FLATPAK_EXT + WHEEL_EXT
 
 # страницы мастера
-PAGE_WELCOME, PAGE_INSTALL, PAGE_APPS, PAGE_DOWNLOAD, PAGE_REMOVE, PAGE_SUMMARY = range(6)
+PAGE_WELCOME, PAGE_INSTALL, PAGE_APPS, PAGE_DOWNLOAD, PAGE_REMOVE, PAGE_SUMMARY, PAGE_PYTHON = range(7)
 
 
 def format_size(n) -> str:
@@ -143,7 +145,9 @@ class WelcomePage(QWizardPage):
         return self.rb_apps.isChecked() or bool(self.wizard().package_path)
 
     def nextId(self):
-        return PAGE_APPS if self.rb_apps.isChecked() else PAGE_INSTALL
+        if self.rb_apps.isChecked():
+            return PAGE_APPS
+        return PAGE_PYTHON if self.wizard().package_path.endswith(WHEEL_EXT) else PAGE_INSTALL
 
 
 class DependencyConfirmDialog(QDialog):
@@ -303,7 +307,10 @@ class InstallPage(QWizardPage):
         self.start_installation()
 
     def start_installation(self, approved_deps=None):
-        if self.path.endswith(PACMAN_EXT):
+        if self.path.endswith(WHEEL_EXT):
+            # equestria-pip сам соберёт пакет pacman и попросит пароль окном (pkexec)
+            command, args = "equestria-pip", ["install", self.path]
+        elif self.path.endswith(PACMAN_EXT):
             command, args = "pkexec", ["pacman", "-U", "--noconfirm", self.path]
         elif self.path.endswith(FLATPAK_EXT):
             if not shutil.which("flatpak"):
@@ -593,8 +600,12 @@ class InstallWizard(QWizard):
         self.setPage(PAGE_DOWNLOAD, DownloadPage())
         self.setPage(PAGE_REMOVE, RemovePage())
         self.setPage(PAGE_SUMMARY, SummaryPage())
-        # файл уже выбран (открыт из Dolphin) — сразу к установке
-        self.setStartId(PAGE_INSTALL if package_path else PAGE_WELCOME)
+        self.setPage(PAGE_PYTHON, PythonPackagePage(PAGE_INSTALL))
+        # файл уже выбран (открыт из Dolphin) — сразу к установке (.whl — сначала что будет сделано)
+        if package_path.endswith(WHEEL_EXT):
+            self.setStartId(PAGE_PYTHON)
+        else:
+            self.setStartId(PAGE_INSTALL if package_path else PAGE_WELCOME)
         self.finished.connect(self._cleanup)
         self.language_combo = catalog.selector(self, self._language_changed)
         # Reserve the native header's logo area for the language selector.

@@ -12,9 +12,11 @@ import hashlib
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 from .naming import GROUP, package_name, pkgver
 from .resolver import Dist, Plan
@@ -52,12 +54,24 @@ class PackageBuilder:
     def _wheel(self, d: Dist, work: Path) -> Path:
         for old in work.glob("*.whl"):
             old.unlink()
+        local = self.local_wheel(d)
+        if local is not None:   # скачанный вручную .whl (открыт в AppInstaller) — его и берём
+            target = work / local.name
+            shutil.copyfile(local, target)
+            return target
         r = self._run([self.python, "-m", "pip", "wheel", "--no-deps", "--quiet", "-w", str(work),
                        f"{d.name}=={d.version}"], capture_output=True, text=True)
         wheels = sorted(work.glob("*.whl"))
         if r.returncode != 0 or not wheels:
             raise BuildError("builder.wheel_failed", d.name, (r.stderr or r.stdout).strip()[-2000:])
         return wheels[0]
+
+    @staticmethod
+    def local_wheel(d: Dist) -> Path | None:
+        if not d.url.startswith("file://"):
+            return None
+        p = Path(unquote(urlparse(d.url).path))
+        return p if p.suffix == ".whl" and p.is_file() else None
 
     @staticmethod
     def arch_of(wheel: Path) -> str:
