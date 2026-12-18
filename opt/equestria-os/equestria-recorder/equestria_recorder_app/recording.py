@@ -1,7 +1,7 @@
 """Сеанс записи в WAV: запись → пауза → продолжение → стоп."""
 from __future__ import annotations
 
-import datetime as dt
+import datetime
 import wave
 from array import array
 from pathlib import Path
@@ -29,7 +29,7 @@ class RecordingSession:
     def start(self, folder: Path, channels: int, rate: int) -> Path:
         """Новый файл recording_<дата>.wav в folder; OSError — не создать."""
         folder.mkdir(parents=True, exist_ok=True)
-        path = folder / f"recording_{dt.datetime.now():%Y-%m-%d_%H-%M-%S}.wav"
+        path = folder / f"recording_{datetime.datetime.now():%Y-%m-%d_%H-%M-%S}.wav"
         wav = wave.open(str(path), "wb")
         wav.setnchannels(channels)
         wav.setsampwidth(2)

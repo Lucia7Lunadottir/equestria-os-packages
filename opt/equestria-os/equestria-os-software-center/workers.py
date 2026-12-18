@@ -4,7 +4,7 @@ import json
 import hashlib
 import shutil
 import subprocess
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ElementTree
 from urllib.request import urlopen, Request
 from urllib.parse import quote
 
@@ -117,7 +117,7 @@ class FlatpakLoader(SafeThread):
         try:
             with gzip.open(FLATPAK_APPSTREAM, 'rb') as f:
                 data = f.read()
-            root = ET.fromstring(data)
+            root = ElementTree.fromstring(data)
             media_baseurl = root.get('media_baseurl', '').rstrip('/')
             for comp in root.findall('.//component'):
                 try:
@@ -354,7 +354,7 @@ class LocalAppStreamLoader(SafeThread):
     def _parse_screenshots(self, path):
         urls = []
         try:
-            root = ET.parse(path).getroot()
+            root = ElementTree.parse(path).getroot()
             screenshots_el = root.find('screenshots')
             if screenshots_el is not None:
                 for ss in screenshots_el.findall('screenshot')[:5]:

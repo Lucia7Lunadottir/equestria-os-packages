@@ -211,11 +211,11 @@ class EpicStore(QObject):
         r, dl = self.req, self.dl
         if not r or not dl or not r.isFinished():
             return
-        from PyQt6.QtWebEngineCore import QWebEngineDownloadRequest as D
+        from PyQt6.QtWebEngineCore import QWebEngineDownloadRequest
         self.req, self.dl = None, None
         st = r.state()
         self.changed.emit()
-        if st != D.DownloadState.DownloadCompleted:
+        if st != QWebEngineDownloadRequest.DownloadState.DownloadCompleted:
             self.win.jobs.log.emit(tr("store.download_did_not_finish", dl["name"]))
             return
         zp = dl["path"]

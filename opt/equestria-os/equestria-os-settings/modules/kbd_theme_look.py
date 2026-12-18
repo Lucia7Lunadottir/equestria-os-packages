@@ -18,7 +18,7 @@ import colorsys
 import os
 import sys
 
-import kbd_rgb_backends as rgb
+import kbd_rgb_backends
 
 try:   # the theme switcher's data (characters.d + legacy characters.json) is read through the shared kit
     from equestria_kit.character_store import CharacterStore
@@ -37,7 +37,7 @@ def led_color(accent: str) -> str:
     """LEDs mix light additively: a pastel accent (little saturation) shows up
     whitish. Keep the hue and use full saturation and brightness for those;
     already vivid accents are used exactly as they are."""
-    r, g, b = rgb.parse_hex(accent)
+    r, g, b = kbd_rgb_backends.parse_hex(accent)
     h, s, _v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
     if s >= PASTEL_BELOW:
         return accent
@@ -58,15 +58,15 @@ def watched_files() -> tuple:
     """Changes when the character is switched, the themes' data is edited, or a lighting page's own settings
     (e.g. the virtual brightness, the keyboard's or the mouse's) change."""
     mtimes = []
-    for name in rgb.KINDS.values():
+    for name in kbd_rgb_backends.KINDS.values():
         try:
-            mtimes.append((rgb.config_dir() / name).stat().st_mtime_ns)
+            mtimes.append((kbd_rgb_backends.config_dir() / name).stat().st_mtime_ns)
         except OSError:
             mtimes.append(0)
     return STORE.signature() + tuple(mtimes)
 
 
-def persist_to_keyboard(controller: rgb.RgbController, setting: rgb.RgbSetting) -> bool:
+def persist_to_keyboard(controller: kbd_rgb_backends.RgbController, setting: kbd_rgb_backends.RgbSetting) -> bool:
     """Write the look into the device's own memory (keyboard or mouse) unless it is already there.
 
     While the keyboard follows the theme, the user must not have to open the settings page just to make
@@ -74,7 +74,7 @@ def persist_to_keyboard(controller: rgb.RgbController, setting: rgb.RgbSetting) 
     look has been stable for a few seconds. Returns True if the keyboard's memory was written."""
     if controller.backend is None or not controller.backend.firmware_save:
         return False                      # this laptop has no memory for a look; the login service re-applies it instead
-    look = rgb.firmware_look(controller.resolve(setting))
+    look = kbd_rgb_backends.firmware_look(controller.resolve(setting))
     if look == controller.store.load_in_keyboard():
         return False
     if controller.apply(setting, save=True):
@@ -83,7 +83,7 @@ def persist_to_keyboard(controller: rgb.RgbController, setting: rgb.RgbSetting) 
     return False
 
 
-def accent_of(character: dict, base: rgb.RgbSetting) -> str:
+def accent_of(character: dict, base: kbd_rgb_backends.RgbSetting) -> str:
     accent = character.get("AccentColor")
     try:
         return led_color(accent) if accent else base.color
@@ -91,8 +91,8 @@ def accent_of(character: dict, base: rgb.RgbSetting) -> str:
         return base.color
 
 
-def resolve(color: str | None, rainbow: bool, base: rgb.RgbSetting,
-            available: set | None) -> rgb.RgbSetting | None:
+def resolve(color: str | None, rainbow: bool, base: kbd_rgb_backends.RgbSetting,
+            available: set | None) -> kbd_rgb_backends.RgbSetting | None:
     """Turn "colour + rainbow flag" into a setting. `available` — effect ids the keyboard can draw
     (None: all). The user's own effect (base.effect) is kept; only a character with the rainbow
     ticked overrides it, and only if the keyboard can draw a rainbow."""
@@ -100,7 +100,7 @@ def resolve(color: str | None, rainbow: bool, base: rgb.RgbSetting,
     if rainbow:
         effect = next((r for r in RAINBOW_EFFECTS if available is None or r in available), base.effect)
     try:
-        rgb.parse_hex(color)
+        kbd_rgb_backends.parse_hex(color)
     except (ValueError, TypeError, AttributeError):
         return None
     return base.with_(effect=effect, color=color)
@@ -110,7 +110,7 @@ def _character(char_id: str) -> dict | None:
     return next((c for c in STORE.read() if str(c.get("Id")) == str(char_id)), None)
 
 
-def setting_for(char_id: str, base: rgb.RgbSetting, available: set | None = None) -> rgb.RgbSetting | None:
+def setting_for(char_id: str, base: kbd_rgb_backends.RgbSetting, available: set | None = None) -> kbd_rgb_backends.RgbSetting | None:
     """The store already merges system and user data; the character's KeyboardBacklight is
     one value (the theme editor writes it whole)."""
     character = _character(char_id)
@@ -122,12 +122,12 @@ def setting_for(char_id: str, base: rgb.RgbSetting, available: set | None = None
     return resolve(color, keyboard.get("Rainbow") is True, base, available)
 
 
-def accent_for(char_id: str, base: rgb.RgbSetting) -> str:
+def accent_for(char_id: str, base: kbd_rgb_backends.RgbSetting) -> str:
     """Colour used when the character has none of its own (for previews)."""
     return accent_of(_character(char_id) or {}, base)
 
 
-def apply_theme_view(base: rgb.RgbSetting, available: set | None = None) -> rgb.RgbSetting:
+def apply_theme_view(base: kbd_rgb_backends.RgbSetting, available: set | None = None) -> kbd_rgb_backends.RgbSetting:
     """What the keyboard really shows while it follows the theme, as the settings page should see it.
 
     The page keeps its own saved colour/effect; with "follow the theme" on, the theme decides them. Without

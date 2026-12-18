@@ -26,9 +26,9 @@ for name in ('calc', 'calendar', 'recorder', 'unreal'):
 from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication, QLabel, QPushButton, QComboBox
 from equestria_kit.live_i18n import Catalog, call
-import equestria_calc as calc
-import equestria_calendar as calendar
-import equestria_recorder as recorder
+import equestria_calc
+import equestria_calendar
+import equestria_recorder
 from equestria_ue import store
 from equestria_ue.kit import _catalog as unreal_catalog
 from equestria_ue.ui.main_window import MainWindow as UnrealWindow
@@ -55,7 +55,7 @@ class LiveTranslationTests(unittest.TestCase):
             self.assertEqual(str(catalog.tr('missing {}', 7)), 'missing 7')
 
     def test_bindings_dynamic_arguments_uppercase_and_combo_repopulation(self):
-        catalog = calc.catalog
+        catalog = equestria_calc.catalog
         catalog.set_language('ru')
         text = catalog.tr('window.theme')
         label = call(QLabel, text.upper())
@@ -91,18 +91,18 @@ class LiveTranslationTests(unittest.TestCase):
             catalog.set_language('zz', persist=False)
             self.assertEqual(str(catalog.tr('Count {}', 3)), 'Count 3')
             widget = QListWidget()
-            item = call(QListWidgetItem, calc.catalog.tr('window.theme'))
+            item = call(QListWidgetItem, equestria_calc.catalog.tr('window.theme'))
             widget.addItem(item)
             item.setSelected(True)
-            calc.catalog.set_language('de')
-            self.assertEqual(item.text(), str(calc.catalog.tr('window.theme')))
+            equestria_calc.catalog.set_language('de')
+            self.assertEqual(item.text(), str(equestria_calc.catalog.tr('window.theme')))
             self.assertTrue(item.isSelected())
             widget.clear()
-            calc.catalog.set_language('ru')  # deleted C++ items must not be updated
+            equestria_calc.catalog.set_language('ru')  # deleted C++ items must not be updated
             widget.deleteLater()
 
     def test_calculator_preserves_all_pages_and_conversions(self):
-        win = calc.MainWindow(calc.apply_theme(''), 3)
+        win = equestria_calc.MainWindow(equestria_calc.apply_theme(''), 3)
         pages = list(win.pages)
         converter = pages[3]
         converter.cat.setCurrentIndex(2)  # temperature
@@ -111,8 +111,8 @@ class LiveTranslationTests(unittest.TestCase):
         pages[4].days.setText('42')
         result = converter.out.text()
         selected = (converter.cat.currentData(), converter.frm.currentData(), converter.to.currentData())
-        for code in calc.catalog.languages:
-            switch(win, calc.catalog, code)
+        for code in equestria_calc.catalog.languages:
+            switch(win, equestria_calc.catalog, code)
             self.assertEqual(win.pages, pages)
             self.assertEqual(converter.out.text(), result)
             converter._update()
@@ -120,30 +120,30 @@ class LiveTranslationTests(unittest.TestCase):
             self.assertEqual(selected, (converter.cat.currentData(), converter.frm.currentData(), converter.to.currentData()))
             self.assertEqual(pages[0].expr, '123+456')
             self.assertEqual(pages[4].days.text(), '42')
-            self.assertTrue(any(b.text() == str(calc.tr('window.theme')) for b in win.findChildren(QPushButton)))
+            self.assertTrue(any(b.text() == str(equestria_calc.tr('window.theme')) for b in win.findChildren(QPushButton)))
         self.assertFalse(win.grab().isNull())
         win.close()
 
     def test_calendar_preserves_date_reminders_and_open_editor(self):
         from equestria_calendar_app import window as calendar_window
         with patch.object(calendar_window.QSystemTrayIcon, 'isSystemTrayAvailable', return_value=False), patch.object(QTimer, 'singleShot'):
-            win = calendar.MainWindow(calendar.Store())
+            win = equestria_calendar.MainWindow(equestria_calendar.Store())
         win.tick_timer.stop()
         import datetime
         date = datetime.date(2027, 3, 15)
         win.set_date(date)
         book = win.book
-        dialog = calendar.ReminderDialog(win, None, date)
+        dialog = equestria_calendar.ReminderDialog(win, None, date)
         from PyQt6.QtWidgets import QLineEdit
         editor = dialog.findChildren(QLineEdit)[0]
         editor.setText('My unfinished reminder')
-        for code in calendar.catalog.languages:
-            switch(win, calendar.catalog, code)
+        for code in equestria_calendar.catalog.languages:
+            switch(win, equestria_calendar.catalog, code)
             self.assertEqual(win.sel, date)
             self.assertIs(win.book, book)
             self.assertEqual(editor.text(), 'My unfinished reminder')
-            self.assertEqual(win.view_btns['month'].text(), str(calendar.tr('window.month')))
-            self.assertIn(str(calendar.MONTHS_G[2]), win.day_title.text())
+            self.assertEqual(win.view_btns['month'].text(), str(equestria_calendar.tr('window.month')))
+            self.assertIn(str(equestria_calendar.MONTHS_G[2]), win.day_title.text())
         dialog.reject()
         win.quitting = True
         self.assertFalse(win.grab().isNull())
@@ -151,22 +151,22 @@ class LiveTranslationTests(unittest.TestCase):
 
     def test_recorder_keeps_capture_player_and_recording_state(self):
         from equestria_recorder_app import playback as rec_playback, window as rec_window
-        with patch.object(rec_playback, 'QAudioOutput'), patch.object(rec_playback, 'QMediaPlayer'), patch.object(rec_window, 'QMediaDevices'), patch.object(recorder.MainWindow, '_fill_devices'), patch.object(recorder.MainWindow, '_scan_folder'):
-            win = recorder.MainWindow({'folder': TEMP.name}, recorder.apply_theme(''))
+        with patch.object(rec_playback, 'QAudioOutput'), patch.object(rec_playback, 'QMediaPlayer'), patch.object(rec_window, 'QMediaDevices'), patch.object(equestria_recorder.MainWindow, '_fill_devices'), patch.object(equestria_recorder.MainWindow, '_scan_folder'):
+            win = equestria_recorder.MainWindow({'folder': TEMP.name}, equestria_recorder.apply_theme(''))
         source, playback, wav = object(), win.playback, object()
         win.capture.src, win.session.wav, win.session.frames = source, wav, 12345
         for state in ('rec', 'pause', 'idle'):
             win.session.state = state
             win._apply_state()
-            for code in recorder.catalog.languages:
-                switch(win, recorder.catalog, code)
+            for code in equestria_recorder.catalog.languages:
+                switch(win, equestria_recorder.catalog, code)
                 self.assertIs(win.capture.src, source)
                 self.assertIs(win.session.wav, wav)
                 self.assertIs(win.playback, playback)
                 self.assertEqual(win.session.frames, 12345)
                 self.assertEqual(win.session.state, state)
                 key = {'rec': 'window.pause', 'pause': 'window.resume', 'idle': 'window.record'}[state]
-                self.assertEqual(win.rec_btn.text(), str(recorder.tr(key)))
+                self.assertEqual(win.rec_btn.text(), str(equestria_recorder.tr(key)))
         win.capture.src = win.session.wav = None
         self.assertFalse(win.grab().isNull())
         win.close()

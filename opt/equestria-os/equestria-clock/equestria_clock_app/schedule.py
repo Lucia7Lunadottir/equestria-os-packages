@@ -2,7 +2,7 @@
 from __future__ import annotations
 from .localization import live_i18n
 
-import datetime as dt
+import datetime
 from .localization import tr
 
 
@@ -29,14 +29,14 @@ def describe_days(days) -> str:
     return live_i18n.join_text(' ', ((DAYS_SHORT[d] for d in sorted(s))))
 
 
-def next_fire(alarms, now: dt.datetime):
+def next_fire(alarms, now: datetime.datetime):
     best = None
     for a in alarms:
         if not a["enabled"]:
             continue
         h, m = map(int, a["time"].split(":"))
         for off in range(8):
-            cand = dt.datetime.combine(now.date() + dt.timedelta(days=off), dt.time(h, m))
+            cand = datetime.datetime.combine(now.date() + datetime.timedelta(days=off), datetime.time(h, m))
             if cand > now and (not a["days"] or cand.weekday() in a["days"]):
                 if best is None or cand < best[1]:
                     best = (a, cand)

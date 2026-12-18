@@ -26,9 +26,9 @@ if os.geteuid() != 0 and not os.environ.get("EQREC_SANDBOX"):
     os.environ["EQREC_SANDBOX"] = "1"
     os.execvp("unshare", ["unshare", "-r", sys.executable, *sys.argv])
 
-import recovery_backend as backend      # noqa: E402
-import recovery_grub as grub            # noqa: E402
-import recovery_image as image          # noqa: E402
+import recovery_backend      # noqa: E402
+import recovery_grub            # noqa: E402
+import recovery_image          # noqa: E402
 from recovery_storage import StorageLocation   # noqa: E402
 
 LOOPBACK = """menuentry "Equestria OS" {
@@ -76,22 +76,22 @@ class Sandbox(unittest.TestCase):
         self.broken_dirs = set()          # где «GRUB не находит образ»
 
         self._saved = []
-        self.patch(backend, "STATE_DIR", str(self.state_dir))
-        self.patch(image, "STATE_DIR", str(self.state_dir))
-        self.patch(image, "STATE_FILE", str(self.state_dir / "state.json"))
-        for mod in (backend, grub):
+        self.patch(recovery_backend, "STATE_DIR", str(self.state_dir))
+        self.patch(recovery_image, "STATE_DIR", str(self.state_dir))
+        self.patch(recovery_image, "STATE_FILE", str(self.state_dir / "state.json"))
+        for mod in (recovery_backend, recovery_grub):
             self.patch(mod, "GRUB_CFG", str(self.grub_dir / "grub.cfg"))
             self.patch(mod, "GRUB_ENTRY_CFG", str(self.grub_dir / "equestria-recovery.cfg"))
-        self.patch(grub, "env_location", lambda: self.env_path)
-        self.patch(backend, "save_point_rolls_back", lambda: False)
-        self.patch(grub.GrubIntegration, "available", staticmethod(lambda: True))
+        self.patch(recovery_grub, "env_location", lambda: self.env_path)
+        self.patch(recovery_backend, "save_point_rolls_back", lambda: False)
+        self.patch(recovery_grub.GrubIntegration, "available", staticmethod(lambda: True))
 
         def probe(path):
             if any(str(path).startswith(str(d)) for d in self.broken_dirs):
-                raise grub.GrubError("error.grub_probe")
+                raise recovery_grub.GrubError("error.grub_probe")
             fs = "fat" if str(path).endswith(".env") else "ext2"
-            return grub.GrubPath(uuid="U-" + Path(path).parent.name, fs=fs, relpath=str(path))
-        self.patch(grub.GrubPath, "probe", staticmethod(probe))
+            return recovery_grub.GrubPath(uuid="U-" + Path(path).parent.name, fs=fs, relpath=str(path))
+        self.patch(recovery_grub.GrubPath, "probe", staticmethod(probe))
 
         locations = {
             "default": StorageLocation("default", "/", str(self.state_dir), "/dev/sys", "SYS", "ext4",
@@ -100,7 +100,7 @@ class Sandbox(unittest.TestCase):
                                              str(self.other / ".equestria-recovery"), "/dev/other",
                                              "OTHER", "btrfs", 10 ** 12, False, True),
         }
-        self.patch(backend.StorageLocations, "find", lambda _self, key: locations.get(key))
+        self.patch(recovery_backend.StorageLocations, "find", lambda _self, key: locations.get(key))
 
     def patch(self, obj, name, value):
         self._saved.append((obj, name, getattr(obj, name)))
@@ -112,10 +112,10 @@ class Sandbox(unittest.TestCase):
         shutil.rmtree(self.t)
 
     def installer(self):
-        return backend.ImageInstaller()
+        return recovery_backend.ImageInstaller()
 
     def env(self):
-        return grub.EnvFile(self.env_path).values()
+        return recovery_grub.EnvFile(self.env_path).values()
 
     def entry_cfg(self):
         return (self.grub_dir / "equestria-recovery.cfg").read_text()
@@ -124,20 +124,20 @@ class Sandbox(unittest.TestCase):
 
     def test_install_registers_everything(self):
         self.installer().install(str(self.iso), move=False, md5="", source="x.iso", lang="en", verify=True)
-        state = image.RecoveryState.load()
+        state = recovery_image.RecoveryState.load()
         self.assertTrue(os.path.isfile(state.iso_path))
         self.assertEqual(state.version, "2026.11.26")
         self.assertTrue(state.one_shot_ok and state.auto_ok)
         self.assertIn("function load_video", self.entry_cfg())
         self.assertIn(state.iso_path, self.entry_cfg())
-        self.assertIn(grub.GRUB_BLOCK_BEGIN, (self.grub_dir / "grub.cfg").read_text())
+        self.assertIn(recovery_grub.GRUB_BLOCK_BEGIN, (self.grub_dir / "grub.cfg").read_text())
         self.assertEqual(self.env(), {"eqrec_limit": "2"})
         self.assertTrue(self.iso.exists())                 # без --move исходник на месте
 
     def test_install_rejects_damaged_image(self):
         bad = self.t / "bad.iso"
         make_iso(bad, damaged=True)
-        with self.assertRaises(backend.BackendError) as e:
+        with self.assertRaises(recovery_backend.BackendError) as e:
             self.installer().install(str(bad), move=False, md5="", source="", lang="", verify=True)
         self.assertEqual(e.exception.args[0], "error.checksum")
         self.assertEqual(os.listdir(self.state_dir), [])   # ни образа, ни .tmp
@@ -145,7 +145,7 @@ class Sandbox(unittest.TestCase):
     def test_no_counter_without_load_video(self):
         (self.grub_dir / "grub.cfg").write_text(GRUB_CFG.replace("\tload_video\n", ""))
         self.installer().install(str(self.iso), move=False, md5="", source="", lang="", verify=False)
-        state = image.RecoveryState.load()
+        state = recovery_image.RecoveryState.load()
         self.assertTrue(state.one_shot_ok)
         self.assertFalse(state.auto_ok)
         self.assertNotIn("function load_video", self.entry_cfg())
@@ -156,7 +156,7 @@ class Sandbox(unittest.TestCase):
         inst = self.installer()
         inst.install(str(self.iso), move=False, md5="", source="", lang="", verify=False)
         inst.relocate(str(self.other), "")
-        state = image.RecoveryState.load()
+        state = recovery_image.RecoveryState.load()
         new = self.other / ".equestria-recovery" / "equestria-recovery.iso"
         self.assertEqual(state.iso_path, str(new))
         self.assertTrue(new.is_file())
@@ -164,7 +164,7 @@ class Sandbox(unittest.TestCase):
         self.assertIn(str(new), self.entry_cfg())
         self.assertEqual(oct(new.parent.stat().st_mode & 0o777), "0o755")
         inst.relocate("default", "")                       # и обратно
-        state = image.RecoveryState.load()
+        state = recovery_image.RecoveryState.load()
         self.assertEqual(state.iso_dir, "")
         self.assertTrue(os.path.isfile(state.iso_path))
         self.assertFalse(new.parent.exists())
@@ -173,9 +173,9 @@ class Sandbox(unittest.TestCase):
         inst = self.installer()
         inst.install(str(self.iso), move=False, md5="", source="", lang="", verify=False)
         self.broken_dirs.add(self.other)
-        with self.assertRaises(backend.BackendError):
+        with self.assertRaises(recovery_backend.BackendError):
             inst.relocate(str(self.other), "")
-        state = image.RecoveryState.load()
+        state = recovery_image.RecoveryState.load()
         self.assertEqual(state.iso_dir, "")
         self.assertEqual(state.grub_error, "")
         self.assertTrue(os.path.isfile(state.iso_path))
@@ -184,13 +184,13 @@ class Sandbox(unittest.TestCase):
 
     def test_relocate_without_image_only_remembers(self):
         self.installer().relocate(str(self.other), "")
-        self.assertEqual(image.RecoveryState.load().iso_dir, str(self.other / ".equestria-recovery"))
+        self.assertEqual(recovery_image.RecoveryState.load().iso_dir, str(self.other / ".equestria-recovery"))
         self.installer().install(str(self.iso), move=True, md5="", source="", lang="", verify=False)
         self.assertTrue((self.other / ".equestria-recovery" / "equestria-recovery.iso").is_file())
         self.assertFalse(self.iso.exists())                # --move: исходник убран
 
     def test_unknown_location_refused(self):
-        with self.assertRaises(backend.BackendError) as e:
+        with self.assertRaises(recovery_backend.BackendError) as e:
             self.installer().relocate("/etc", "")
         self.assertEqual(e.exception.args[0], "error.location_invalid")
 
@@ -206,7 +206,7 @@ class Sandbox(unittest.TestCase):
     def test_boot_ok_and_auto_switch(self):
         inst = self.installer()
         inst.install(str(self.iso), move=False, md5="", source="", lang="", verify=False)
-        grub.EnvFile(self.env_path).set(eqrec_fails=2, equestria_recovery_once=1)
+        recovery_grub.EnvFile(self.env_path).set(eqrec_fails=2, equestria_recovery_once=1)
         inst.boot_ok()
         self.assertEqual(self.env(), {"eqrec_limit": "2"})
         inst.set_auto(False)
@@ -214,7 +214,7 @@ class Sandbox(unittest.TestCase):
         inst.boot_ok()                                     # после перезагрузки выключенное не включается
         self.assertEqual(self.env(), {"eqrec_limit": "0"})
         inst.set_auto(True)
-        self.patch(backend, "save_point_rolls_back", lambda: True)
+        self.patch(recovery_backend, "save_point_rolls_back", lambda: True)
         inst.boot_ok()
         self.assertEqual(self.env(), {"eqrec_limit": "4"})
 
@@ -240,14 +240,14 @@ class Sandbox(unittest.TestCase):
         data = self.iso.read_bytes()
         device.write_bytes(data + b"\xff" * 1_000_000)
         size = len(data)
-        self.patch(backend.LiveMedium, "detect",
+        self.patch(recovery_backend.LiveMedium, "detect",
                    classmethod(lambda cls: cls(path=str(device), size=size, kind="device")))
-        imp = backend.LiveImporter(str(target))
+        imp = recovery_backend.LiveImporter(str(target))
         imp.register_cmd = ["true"]
         imp.run("ru")
         copied = target / str(self.state_dir).lstrip("/") / "equestria-recovery.iso"
         self.assertEqual(copied.read_bytes(), data)
-        st = image.RecoveryState.load(str(copied.parent / "state.json"))
+        st = recovery_image.RecoveryState.load(str(copied.parent / "state.json"))
         self.assertEqual((st.source, st.version), ("live-device", "2026.11.26"))
 
     def test_import_live_rejects_damaged_medium(self):
@@ -255,18 +255,18 @@ class Sandbox(unittest.TestCase):
         (target / "etc").mkdir(parents=True)
         bad = self.t / "bad.iso"
         make_iso(bad, damaged=True)
-        self.patch(backend.LiveMedium, "detect",
+        self.patch(recovery_backend.LiveMedium, "detect",
                    classmethod(lambda cls: cls(path=str(bad), size=bad.stat().st_size, kind="file")))
-        imp = backend.LiveImporter(str(target))
+        imp = recovery_backend.LiveImporter(str(target))
         imp.register_cmd = ["false"]
-        with self.assertRaises(backend.BackendError):
+        with self.assertRaises(recovery_backend.BackendError):
             imp.run("")
         folder = target / str(self.state_dir).lstrip("/")
         self.assertEqual(os.listdir(folder), [])
 
     def test_import_live_refuses_live_root(self):
-        with self.assertRaises(backend.BackendError):
-            backend.LiveImporter("/").run("")
+        with self.assertRaises(recovery_backend.BackendError):
+            recovery_backend.LiveImporter("/").run("")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 """clock: alarms."""
 from __future__ import annotations
 
-import datetime as dt
+import datetime
 import math
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
@@ -100,12 +100,12 @@ class AlarmTab(QWidget):
         self.update_next()
 
     def update_next(self) -> None:
-        nf = next_fire(self.alarms, dt.datetime.now())
+        nf = next_fire(self.alarms, datetime.datetime.now())
         if not nf:
             live_i18n.call(self.next_label.setText, tr("alarms.no_alarms_enabled"))
             return
         a, when = nf
-        mins = math.ceil((when - dt.datetime.now()).total_seconds() / 60)
+        mins = math.ceil((when - datetime.datetime.now()).total_seconds() / 60)
         live_i18n.call(self.next_label.setText, tr("alarms.next", fmt_in(max(1, mins))))
 
     def toggle(self, i: int, on: bool) -> None:

@@ -1,7 +1,7 @@
 """calc: date page."""
 from __future__ import annotations
 
-import datetime as dt
+import datetime
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QVBoxLayout
 from .dates import WEEKDAYS, date_diff, parse_date
 from .localization import live_i18n, tr
@@ -17,7 +17,7 @@ class DatePage(PageBase):
         v = QVBoxLayout(self)
         v.setContentsMargins(0, 10, 0, 0)
         v.setSpacing(10)
-        today = dt.date.today().strftime("%d.%m.%Y")
+        today = datetime.date.today().strftime("%d.%m.%Y")
         self.d1, self.d2, self.days = QLineEdit(today), QLineEdit(today), QLineEdit("30")
         for e in (self.d1, self.d2):
             live_i18n.call(e.setPlaceholderText, tr("date_page.dd_mm_yyyy"))
@@ -27,9 +27,9 @@ class DatePage(PageBase):
             lab.setObjectName("out")
             lab.setWordWrap(True)
         t1 = mk(tr("date_page.today"), "small", expand=False)
-        t1.clicked.connect(lambda: live_i18n.call(self.d1.setText, dt.date.today().strftime("%d.%m.%Y")))
+        t1.clicked.connect(lambda: live_i18n.call(self.d1.setText, datetime.date.today().strftime("%d.%m.%Y")))
         t2 = mk(tr("date_page.today"), "small", expand=False)
-        t2.clicked.connect(lambda: live_i18n.call(self.d2.setText, dt.date.today().strftime("%d.%m.%Y")))
+        t2.clicked.connect(lambda: live_i18n.call(self.d2.setText, datetime.date.today().strftime("%d.%m.%Y")))
         v.addWidget(self._cap(tr("date_page.first_date")))
         r1 = QHBoxLayout()
         r1.addWidget(self.d1, 1)
@@ -89,7 +89,7 @@ class DatePage(PageBase):
             self._flag(self.days, bool(self.days.text().strip()))
         if a and k is not None:
             try:
-                r = a + dt.timedelta(days=k)
+                r = a + datetime.timedelta(days=k)
                 live_i18n.call(self.res_add.setText, live_i18n.format_text('{0}, {1}', r.strftime('%d.%m.%Y'), WEEKDAYS[r.weekday()]))
             except OverflowError:
                 live_i18n.call(self.res_add.setText, tr("date_page.date_out_range"))

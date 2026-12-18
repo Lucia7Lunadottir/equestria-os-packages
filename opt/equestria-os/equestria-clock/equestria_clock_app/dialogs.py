@@ -1,7 +1,7 @@
 """clock: dialogs."""
 from __future__ import annotations
 
-import datetime as dt
+import datetime
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
 from .localization import live_i18n, tr
@@ -62,7 +62,7 @@ class AlarmDialog(QDialog):
         if alarm:
             h, m = map(int, alarm["time"].split(":"))
         else:
-            n = dt.datetime.now() + dt.timedelta(minutes=5)
+            n = datetime.datetime.now() + datetime.timedelta(minutes=5)
             h, m = n.hour, n.minute
         self.hour = TimeField(23, wrap=True, caption=tr("common.hours"))
         self.minute = TimeField(59, wrap=True, caption=tr("common.minutes"))

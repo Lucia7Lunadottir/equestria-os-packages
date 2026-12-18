@@ -16,7 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 
-import recovery_rescue as rescue                          # noqa: E402
+import recovery_rescue                          # noqa: E402
 from recovery_grub import (EntryRenderer, EnvFile, GrubPath, IsoLocation, HOOK_BLOCK,   # noqa: E402
                            entries_call_load_video, video_body_from)
 from recovery_livemedia import RootfsVerifier, image_size_on_device   # noqa: E402
@@ -366,7 +366,7 @@ class DownloadTest(unittest.TestCase):
 class FakeTarget(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
-        rescue.RESCUE_MNT = str(self.root)
+        recovery_rescue.RESCUE_MNT = str(self.root)
         mod = self.root / "usr/lib/modules/6.18.65-1-lts"
         mod.mkdir(parents=True)
         (mod / "pkgbase").write_text("linux-lts\n")
@@ -380,7 +380,7 @@ class FakeTarget(unittest.TestCase):
             shutil.copy(good, self.root / "boot/initramfs-linux-lts.img")
             os.chmod(self.root / "boot/initramfs-linux-lts.img", 0o644)
         (self.root / "var/lib/pacman").mkdir(parents=True)
-        self.state = rescue.TargetState(device="/dev/x", fstype="ext4", mounted=["/"])
+        self.state = recovery_rescue.TargetState(device="/dev/x", fstype="ext4", mounted=["/"])
 
     def tearDown(self):
         shutil.rmtree(self.root)
@@ -391,45 +391,45 @@ class FakeTarget(unittest.TestCase):
     def test_healthy_kernel(self):
         if not self.good_initrd:
             self.skipTest("нет извлечённого initramfs")
-        self.assertEqual(self.keys(rescue.KernelCheck()), [])
+        self.assertEqual(self.keys(recovery_rescue.KernelCheck()), [])
 
     def test_truncated_initramfs(self):
         img = self.root / "boot/initramfs-linux-lts.img"
         img.write_bytes(img.read_bytes()[:20_000_000] if self.good_initrd else b"x" * 2_000_000)
-        self.assertIn("problem.initramfs_broken", self.keys(rescue.KernelCheck()))
+        self.assertIn("problem.initramfs_broken", self.keys(recovery_rescue.KernelCheck()))
 
     def test_missing_initramfs_and_kernel(self):
         (self.root / "boot/vmlinuz-linux-lts").unlink()
         (self.root / "boot/initramfs-linux-lts.img").unlink(missing_ok=True)
-        keys = self.keys(rescue.KernelCheck())
+        keys = self.keys(recovery_rescue.KernelCheck())
         self.assertIn("problem.kernel_missing", keys)
         self.assertIn("problem.initramfs_missing", keys)
 
     def test_kernel_hole(self):   # тот самый btrfs-случай: хвост ядра обнулён
         (self.root / "boot/vmlinuz-linux-lts").write_bytes(b"K" * 2048 + b"\0" * 2048)
-        self.assertIn("problem.kernel_mismatch", self.keys(rescue.KernelCheck()))
+        self.assertIn("problem.kernel_mismatch", self.keys(recovery_rescue.KernelCheck()))
 
     def test_modules_dep(self):
         (self.root / "usr/lib/modules/6.18.65-1-lts/modules.dep").unlink()
-        self.assertIn("problem.modules_broken", self.keys(rescue.KernelCheck()))
+        self.assertIn("problem.modules_broken", self.keys(recovery_rescue.KernelCheck()))
 
     def test_pacman_lock(self):
-        self.assertEqual(self.keys(rescue.PacmanLockCheck()), [])
+        self.assertEqual(self.keys(recovery_rescue.PacmanLockCheck()), [])
         (self.root / "var/lib/pacman/db.lck").write_text("")
-        self.assertEqual(self.keys(rescue.PacmanLockCheck()), ["problem.pacman_lock"])
+        self.assertEqual(self.keys(recovery_rescue.PacmanLockCheck()), ["problem.pacman_lock"])
 
     def test_mount_failed(self):
-        self.assertEqual(self.keys(rescue.MountCheck()), [])
+        self.assertEqual(self.keys(recovery_rescue.MountCheck()), [])
         self.state.failed = ["/boot"]
-        self.assertEqual(self.keys(rescue.MountCheck()), ["problem.mount_failed"])
+        self.assertEqual(self.keys(recovery_rescue.MountCheck()), ["problem.mount_failed"])
 
     def test_bootloader_not_grub_ignored(self):
-        self.assertEqual(self.keys(rescue.BootloaderCheck()), [])
+        self.assertEqual(self.keys(recovery_rescue.BootloaderCheck()), [])
         (self.root / "var/lib/pacman/local/grub-2:2.14-1").mkdir(parents=True)
-        self.assertIn("problem.grub_cfg", self.keys(rescue.BootloaderCheck()))
+        self.assertIn("problem.grub_cfg", self.keys(recovery_rescue.BootloaderCheck()))
         (self.root / "boot/grub").mkdir()
         (self.root / "boot/grub/grub.cfg").write_text("menuentry x {}\n")
-        self.assertNotIn("problem.grub_cfg", self.keys(rescue.BootloaderCheck()))
+        self.assertNotIn("problem.grub_cfg", self.keys(recovery_rescue.BootloaderCheck()))
 
     def test_package_files_parse(self):
         out = ("warning: linux-lts: /usr/lib/modules/6.18.65-1-lts/kernel/x.ko.zst (No such file or directory)\n"
@@ -439,12 +439,12 @@ class FakeTarget(unittest.TestCase):
 
         def fake(*cmd):
             return subprocess.CompletedProcess(cmd, 0, calls.get(" ".join(cmd), ""), "")
-        old = rescue.chroot_capture
-        rescue.chroot_capture = fake
+        old = recovery_rescue.chroot_capture
+        recovery_rescue.chroot_capture = fake
         try:
-            problems = rescue.PackageFilesCheck().run(self.state)
+            problems = recovery_rescue.PackageFilesCheck().run(self.state)
         finally:
-            rescue.chroot_capture = old
+            recovery_rescue.chroot_capture = old
         by_key = {p.key: p for p in problems}
         self.assertEqual(by_key["problem.files_missing"].fix_args, ["linux-lts"])   # man-страницы не в счёт
         self.assertIn("problem.foreign_broken", by_key)
@@ -452,9 +452,9 @@ class FakeTarget(unittest.TestCase):
     def test_fstab(self):
         fstab = ("UUID=a / btrfs rw,subvol=/@,compress=zstd 0 0\n# comment\n"
                  "UUID=b /boot/efi vfat umask=0077 0 2\n")
-        entries = rescue.parse_fstab(fstab)
+        entries = recovery_rescue.parse_fstab(fstab)
         self.assertEqual([e["mp"] for e in entries], ["/", "/boot/efi"])
-        self.assertEqual(rescue.subvol_of(entries[0]["opts"]), "@")
+        self.assertEqual(recovery_rescue.subvol_of(entries[0]["opts"]), "@")
 
 
 if __name__ == "__main__":

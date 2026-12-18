@@ -6,7 +6,7 @@
 import hashlib
 import os
 import urllib.request
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -55,8 +55,8 @@ class ReleaseFeed:
     @staticmethod
     def parse(data: bytes) -> list:
         try:
-            root = ET.fromstring(data)
-        except ET.ParseError as e:
+            root = ElementTree.fromstring(data)
+        except ElementTree.ParseError as e:
             raise SourceError("error.feed", str(e)) from e
         out = []
         for item in root.iter("item"):

@@ -28,7 +28,7 @@ except ImportError:  # запуск из исходников, пакет equest
 from equestria_kit import qt as kit_qt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # соседние sound_backend / sound_mic
-import sound_backend as sb  # noqa: E402
+import sound_backend  # noqa: E402
 from sound_mic import MicrophonePanel  # noqa: E402
 
 _BTN = ("QPushButton{background:@surface1@;color:@text@;border-radius:6px;padding:5px 14px;font-size:13px;"
@@ -66,7 +66,7 @@ def _scroll(inner: QWidget) -> QScrollArea:
 class DeviceRow(QFrame):
     """Одно устройство: основное ли, порт, громкость, без звука, проверка."""
 
-    def __init__(self, module: "SoundModule", dev: sb.Device, group: QButtonGroup):
+    def __init__(self, module: "SoundModule", dev: sound_backend.Device, group: QButtonGroup):
         super().__init__()
         self.m, self.dev = module, dev
         self.setObjectName("InlineCard")
@@ -95,7 +95,7 @@ class DeviceRow(QFrame):
         self.value.setMinimumWidth(48)
         self.value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self._vol_timer = QTimer(self, singleShot=True, interval=60)  # не дёргать pactl на каждый пиксель
-        self._vol_timer.timeout.connect(lambda: _bg(sb.set_volume, self.dev, self.slider.value()))
+        self._vol_timer.timeout.connect(lambda: _bg(sound_backend.set_volume, self.dev, self.slider.value()))
         self.slider.valueChanged.connect(self._on_volume)
         row.addWidget(self.mute_btn)
         row.addWidget(self.slider, 1)
@@ -116,7 +116,7 @@ class DeviceRow(QFrame):
             self.test_btn.setText(t("snd.test"))
             self.test_btn.setToolTip(t("snd.test_tip"))
 
-    def update_from(self, dev: sb.Device) -> None:
+    def update_from(self, dev: sound_backend.Device) -> None:
         """Показать свежие значения, не мешая тому, что пользователь сейчас двигает."""
         self.dev = dev
         for w in (self.default_btn, self.port, self.mute_btn, self.slider):
@@ -138,14 +138,14 @@ class DeviceRow(QFrame):
 
     def _on_default(self, on: bool) -> None:
         if on:
-            _bg(sb.set_default, self.dev)
+            _bg(sound_backend.set_default, self.dev)
 
     def _on_port(self, _i: int) -> None:
-        _bg(sb.set_port, self.dev, self.port.currentData())
+        _bg(sound_backend.set_port, self.dev, self.port.currentData())
 
     def _on_mute(self, on: bool) -> None:
         self.retranslate()
-        _bg(sb.set_mute, self.dev, on)
+        _bg(sound_backend.set_mute, self.dev, on)
 
     def _on_volume(self, v: int) -> None:
         self.value.setText(f"{v}%")
@@ -153,7 +153,7 @@ class DeviceRow(QFrame):
         self._vol_timer.start()
 
     def _on_test(self) -> None:
-        cmd = sb.test_sound_cmd(self.dev)
+        cmd = sound_backend.test_sound_cmd(self.dev)
         if cmd:
             QProcess.startDetached(cmd[0], cmd[1:])
         else:
@@ -181,7 +181,7 @@ class SoundModule(BaseModule):
         self.bus.command_done.connect(self._on_command_done)
         self.mic = MicrophonePanel(t_func, base_path)
         self.rows = {"sink": {}, "source": {}}
-        self.snap = sb.Snapshot()
+        self.snap = sound_backend.Snapshot()
         self._watch = None
         self._debounce = QTimer(singleShot=True, interval=250)
         self._debounce.timeout.connect(self.refresh)
@@ -319,9 +319,9 @@ class SoundModule(BaseModule):
             self._debounce.start()
             return
         self._busy = True
-        _bg(lambda: self.bus.snapshot.emit(sb.snapshot()))
+        _bg(lambda: self.bus.snapshot.emit(sound_backend.snapshot()))
 
-    def _on_snapshot(self, snap: sb.Snapshot) -> None:
+    def _on_snapshot(self, snap: sound_backend.Snapshot) -> None:
         self._busy = False
         self.snap = snap
         if not self._widget:
@@ -371,7 +371,7 @@ class SoundModule(BaseModule):
                 if p.available or p.name == c.active_profile:
                     combo.addItem(self.t("snd.profile_off") if p.name == "off" else p.description, p.name)
             combo.setCurrentIndex(max(0, combo.findData(c.active_profile)))
-            combo.activated.connect(lambda _i, cb=combo, cn=c.name: _bg(sb.set_profile, cn, cb.currentData()))
+            combo.activated.connect(lambda _i, cb=combo, cn=c.name: _bg(sound_backend.set_profile, cn, cb.currentData()))
             v.addWidget(name)
             v.addWidget(hint)
             v.addWidget(combo)
@@ -385,7 +385,7 @@ class SoundModule(BaseModule):
     def diagnose(self) -> None:
         self.diag_btn.setEnabled(False)
         self.diag_out.setText(self.t("snd.diag_running"))
-        _bg(lambda: self.bus.diagnosed.emit(sb.diagnose(sb.probe(), self.t)))
+        _bg(lambda: self.bus.diagnosed.emit(sound_backend.diagnose(sound_backend.probe(), self.t)))
 
     def _on_diagnosed(self, checks: list) -> None:
         self.diag_btn.setEnabled(True)
@@ -397,7 +397,7 @@ class SoundModule(BaseModule):
         for c in checks:
             self.diag_list.addWidget(self._check_card(c))
 
-    def _check_card(self, c: sb.Check) -> QWidget:
+    def _check_card(self, c: sound_backend.Check) -> QWidget:
         card = QFrame()
         card.setObjectName("InlineCard")
         h = QHBoxLayout(card)
@@ -426,7 +426,7 @@ class SoundModule(BaseModule):
 
     def run_fix(self, fix: tuple) -> None:
         label, kind, arg = fix
-        cmd = sb.fix_command(kind, arg)
+        cmd = sound_backend.fix_command(kind, arg)
         if not cmd:
             return
         if kind == "pkgs":

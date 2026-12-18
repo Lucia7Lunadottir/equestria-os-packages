@@ -1,7 +1,7 @@
 import os
 import datetime
 import configparser
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ElementTree
 from urllib.request import urlopen, Request
 
 FLATPAK_APPSTREAM = "/var/lib/flatpak/appstream/flathub/x86_64/active/appstream.xml.gz"

@@ -1,7 +1,7 @@
 """clock: window."""
 from __future__ import annotations
 
-import datetime as dt
+import datetime
 from PyQt6.QtCore import QTimer, Qt
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (
@@ -166,7 +166,7 @@ class MainWindow(QMainWindow):
         def snooze():
             mins = int(self.settings["snooze"])
             self.snoozes.append({
-                "at": dt.datetime.now() + dt.timedelta(minutes=mins),
+                "at": datetime.datetime.now() + datetime.timedelta(minutes=mins),
                 "alarm": a,
             })
 
@@ -176,11 +176,11 @@ class MainWindow(QMainWindow):
     def _on_screen(self) -> bool:
         return self.isVisible() and not self.isMinimized()
 
-    def _schedule_tick(self, now: dt.datetime) -> None:
+    def _schedule_tick(self, now: datetime.datetime) -> None:
         if self._on_screen():
             ms = 1000 - now.microsecond // 1000 + 5
         else:
-            nxt = now.replace(second=0, microsecond=0) + dt.timedelta(minutes=1)
+            nxt = now.replace(second=0, microsecond=0) + datetime.timedelta(minutes=1)
             if self.snoozes:
                 nxt = min(nxt, min(s["at"] for s in self.snoozes))
             ms = max(50, int((nxt - now).total_seconds() * 1000) + 5)
@@ -196,7 +196,7 @@ class MainWindow(QMainWindow):
             self.tick()
 
     def tick(self) -> None:
-        now = dt.datetime.now()
+        now = datetime.datetime.now()
         if self._on_screen():
             live_i18n.call(self.clock_label.setText, now.strftime("%H:%M:%S"))
             weekday = WEEKDAYS[now.weekday()]

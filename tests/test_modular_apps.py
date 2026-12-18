@@ -1,6 +1,6 @@
 """State-preserving localization and module-boundary regressions for seven apps."""
 import ast
-import datetime as dt
+import datetime
 import importlib
 import json
 import os
@@ -70,7 +70,7 @@ class ModularAppsTest(unittest.TestCase):
                     win.pages[3].inp.setText('12.5')
                     before = win.pages[3].out.text()
                 elif name == 'calendar':
-                    win.set_date(dt.date(2028, 2, 29))
+                    win.set_date(datetime.date(2028, 2, 29))
                 elif name == 'clock':
                     win.timer_tab.state = 'running'
                     win.timer_tab.end = 123456.0
@@ -99,7 +99,7 @@ class ModularAppsTest(unittest.TestCase):
                         self.assertEqual(win.pages[0].expr, '123+456')
                         self.assertEqual(win.pages[3].out.text(), before)
                     elif name == 'calendar':
-                        self.assertEqual(win.sel, dt.date(2028, 2, 29))
+                        self.assertEqual(win.sel, datetime.date(2028, 2, 29))
                     elif name == 'clock':
                         self.assertEqual(win.timer_tab.state, 'running')
                         self.assertEqual(win.timer_tab.end, 123456.0)
@@ -126,11 +126,11 @@ class ModularAppsTest(unittest.TestCase):
         calc = MODS['calc']
         self.assertEqual(calc.evaluate('2+3*4', False), 14)
         self.assertAlmostEqual(calc.convert('units.temperature', 100, '°C', '°F'), 212)
-        self.assertEqual(calc.date_diff(dt.date(2024, 2, 28), dt.date(2024, 3, 1))[0], 2)
+        self.assertEqual(calc.date_diff(datetime.date(2024, 2, 28), datetime.date(2024, 3, 1))[0], 2)
         clock = MODS['clock']
-        now = dt.datetime(2026, 11, 9, 12, 0)
+        now = datetime.datetime(2026, 11, 9, 12, 0)
         alarm = {'time': '11:00', 'enabled': True, 'days': [0]}
-        self.assertEqual(clock.next_fire([alarm], now)[1], dt.datetime(2026, 11, 16, 11, 0))
+        self.assertEqual(clock.next_fire([alarm], now)[1], datetime.datetime(2026, 11, 16, 11, 0))
         self.assertRegex(MODS['notes'].md_to_html('**bold**', MODS['notes'].THEME), '<(b|strong)>bold</(b|strong)>')
 
     def test_source_imports_form_acyclic_graph(self):

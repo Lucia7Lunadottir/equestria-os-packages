@@ -12,13 +12,13 @@ import os
 _name = os.path.basename(sys.argv[0])
 
 if "run" in _name or "launcher" in _name:
-    import launcher as _mod
+    import launcher as chosen_module
 elif "cleaner" in _name:
-    import cleaner as _mod
+    import cleaner as chosen_module
 else:
-    import main as _mod
+    import main as chosen_module
 
 # Execute the module's __main__ block
-if hasattr(_mod, "__file__"):
+if hasattr(chosen_module, "__file__"):
     import runpy
-    runpy.run_module(_mod.__name__, run_name="__main__", alter_sys=True)
+    runpy.run_module(chosen_module.__name__, run_name="__main__", alter_sys=True)

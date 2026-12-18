@@ -11,7 +11,7 @@ import hashlib
 import lzma
 import os
 import urllib.request
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ElementTree
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
@@ -102,7 +102,7 @@ class YumRepository(Repository):
 
     def _load_index(self):
         url = self.source["url"]
-        repomd = ET.fromstring(_get(f"{url}/repodata/repomd.xml"))
+        repomd = ElementTree.fromstring(_get(f"{url}/repodata/repomd.xml"))
         loc = next(d.find("repo:location", self.NS).get("href")
                    for d in repomd.findall("repo:data", self.NS) if d.get("type") == "primary")
         raw = _get(f"{url}/{loc}")
@@ -110,7 +110,7 @@ class YumRepository(Repository):
             raw = gzip.decompress(raw)
         elif loc.endswith(".xz"):
             raw = lzma.decompress(raw)
-        root = ET.fromstring(raw)
+        root = ElementTree.fromstring(raw)
         out = []
         for pkg in root.findall("common:package", self.NS):
             if pkg.findtext("common:arch", namespaces=self.NS) not in (ARCH_RPM, "noarch"):
